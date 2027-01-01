@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { StudyStore } from '../state/study-store';
 import { F } from '../ui/format';
 import type { StudyLmVisit } from './open-study-lm';
 import { ReaderIcon } from './reader-icon';
@@ -109,6 +110,7 @@ import { StudySession } from './study-session';
 })
 export class StudyLmView {
   private readonly router = inject(Router);
+  private readonly store = inject(StudyStore);
   protected readonly session = inject(StudySession);
   protected readonly link = sessionLink;
   readonly visit = input.required<StudyLmVisit>();
@@ -118,7 +120,9 @@ export class StudyLmView {
   readonly restart = output<void>();
 
   protected readonly frame = signal<FrameState>('loading');
-  protected readonly skill = computed(() => F.skill(this.visit().skill));
+  protected readonly skill = computed(() =>
+    F.skill(this.visit().skill, this.store.state()),
+  );
   /** Several can be loaded, and an id is for one element. */
   protected readonly titleId = computed(
     () => `study-lm-title-${this.visit().skill}`,

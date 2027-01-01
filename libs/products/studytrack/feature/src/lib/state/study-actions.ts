@@ -6,6 +6,7 @@ import {
   type ApplicationStatus,
   blankState,
   type Card,
+  changedParts,
   changeMoment,
   type Channel,
   chapterCard,
@@ -16,6 +17,8 @@ import {
   formatDayYear,
   type Grade,
   type Habit,
+  hasRecords,
+  isHours,
   isIsoDay,
   isMaterialId,
   JOB_TEXT_MAX,
@@ -32,6 +35,7 @@ import {
   newId,
   plural,
   parseBackup,
+  phaseOf,
   parseDay,
   QUESTION_MAX,
   RECALL_MAX,
@@ -43,16 +47,25 @@ import {
   chapterCardId,
   guideOf,
   oneDecimal,
+  ownNumber,
+  type PhaseNumber,
+  type SkillEdit,
+  skillTag,
   setJobTrack,
-  skill as skillOf,
   type Settings,
   titleNews,
   trackOf,
   type TrackState,
   weeklySkills,
+  withBuiltPlan,
+  withEstimate,
+  withGates,
   withHours,
   withJob,
+  withOwnSkill,
+  withoutOwnSkill,
   withParked,
+  withSkill,
   wroteToThem,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from './study-store';
@@ -64,7 +77,7 @@ export interface DraftCard {
 }
 
 /** The skills that make up the job search. */
-const PARKED_WITH_JOB = weeklySkills({ park: {} });
+const PARKED_WITH_JOB = weeklySkills(blankState());
 
 /** Adds `card` unless the tracker is full or has one with its id. */
 function addCard(state: TrackState, card: Card | null): boolean {
@@ -98,6 +111,11 @@ export class StudyActions {
 
   private today(): string {
     return this.store.model().todayIso;
+  }
+
+  /** How a toast names a skill. */
+  private tag(skill: number): string {
+    return skillTag(this.store.state(), skill);
   }
 
   // Study sessions
@@ -152,12 +170,12 @@ export class StudyActions {
         });
         if (entry.finishes) {
           s.done[entry.skill] = entry.day || today;
-          addCard(s, revisitCard(entry.skill, today));
+          addCard(s, revisitCard(s, entry.skill, today));
         }
         for (const card of cards) addCard(s, card);
       },
       // To the hundredth: the timer logs in steps of 0.05 h.
-      `Logged ${Math.round(entry.hours * 100) / 100} h on #${entry.skill}` +
+      `Logged ${Math.round(entry.hours * 100) / 100} h on ${this.tag(entry.skill)}` +
         (entry.finishes
           ? newsOf(this.store.state(), entry.skill, entry.day || today)
           : '') +
@@ -344,10 +362,9 @@ export class StudyActions {
   // Skills
 
   setEstimate(skill: number, hours: number): boolean {
-    if (!(hours >= 0 && hours <= 400)) return false;
+    if (!isHours(hours)) return false;
     this.store.commit((s) => {
-      if (hours === skillOf(skill).hours) delete s.est[skill];
-      else s.est[skill] = hours;
+      Object.assign(s, withEstimate(s, skill, hours));
     });
     return true;
   }
@@ -367,12 +384,12 @@ export class StudyActions {
         } else {
           s.done[skill] = this.today();
           // A finished skill is revisited, not dropped (ADR-0038).
-          addCard(s, revisitCard(skill, this.today()));
+          addCard(s, revisitCard(s, skill, this.today()));
         }
       },
       done
-        ? `#${skill} reopened`
-        : `#${skill} marked done${news} · a review card is due tomorrow`,
+        ? `${this.tag(skill)} reopened`
+        : `${this.tag(skill)} marked done${news} · a review card is due tomorrow`,
       true,
     );
   }
@@ -389,8 +406,83 @@ export class StudyActions {
         Object.assign(s, withParked(s, skill, parked));
       },
       parked
-        ? `#${skill} parked · its hours and ticks are kept`
-        : `#${skill} is back in the plan`,
+        ? `${this.tag(skill)} parked · its hours and ticks are kept`
+        : `${this.tag(skill)} is back in the plan`,
+      true,
+    );
+  }
+
+  // The plan itself (ADR-0075)
+
+  /**
+   * Puts a skill where the learner wants it, or takes a parked one back
+   * there, with the hours and the name they give it. Saved as it was, it
+   * changes and says nothing.
+   */
+  changeSkill(skill: number, edit: SkillEdit): void {
+    const before = this.store.state();
+    if (!changedParts(before, withSkill(before, skill, edit)).length) return;
+    const tag = this.tag(skill);
+    const said =
+      trackOf(before, skill) === 'parked'
+        ? `${tag} is back, in phase ${edit.phase}`
+        : phaseOf(before, skill).n === edit.phase
+          ? `${tag} changed`
+          : `${tag} moved to phase ${edit.phase}`;
+    this.store.commit(
+      (s) => {
+        Object.assign(s, withSkill(s, skill, edit));
+      },
+      said,
+      true,
+    );
+  }
+
+  /** Adds a skill of the learner's own to a phase. */
+  addSkill(edit: SkillEdit & { readonly name: string }): void {
+    const n = ownNumber(this.store.state());
+    this.store.commit(
+      (s) => {
+        Object.assign(s, withOwnSkill(s, n, edit));
+      },
+      `${edit.name} added to phase ${edit.phase}`,
+      true,
+    );
+  }
+
+  /** Removes a skill they added; one they studied is parked instead. */
+  removeSkill(skill: number): void {
+    const before = this.store.state();
+    const tag = this.tag(skill);
+    this.store.commit(
+      (s) => {
+        Object.assign(s, withoutOwnSkill(s, skill));
+      },
+      hasRecords(before, skill)
+        ? `${tag} parked · its hours are kept`
+        : `${tag} removed`,
+      true,
+    );
+  }
+
+  /** Puts the gates on these days, after one was moved by hand. */
+  setGates(phase: PhaseNumber, days: readonly number[]): void {
+    this.store.commit(
+      (s) => {
+        Object.assign(s, withGates(s, days));
+      },
+      `Gate ${phase} is on ${formatDayYear(days[phase - 1])} now`,
+      true,
+    );
+  }
+
+  /** The plan as it was built; everything studied stays. */
+  restorePlan(): void {
+    this.store.commit(
+      (s) => {
+        Object.assign(s, withBuiltPlan(s));
+      },
+      'Back to the built-in plan · your hours and ticks are kept',
       true,
     );
   }
@@ -421,9 +513,18 @@ export class StudyActions {
       this.store.say('Use a link that starts with https://');
       return false;
     }
-    this.store.commit((s) => {
-      s.myres.push({ id: `u${newId()}`, s: entry.skill, t, u, k: entry.type });
-    }, `Added to #${entry.skill}`);
+    this.store.commit(
+      (s) => {
+        s.myres.push({
+          id: `u${newId()}`,
+          s: entry.skill,
+          t,
+          u,
+          k: entry.type,
+        });
+      },
+      `Added to ${this.tag(entry.skill)}`,
+    );
     return true;
   }
 

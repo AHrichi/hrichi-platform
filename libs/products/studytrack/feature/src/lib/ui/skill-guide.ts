@@ -13,15 +13,15 @@ import {
   formatWeekday,
   guideOf,
   parseDay,
-  skill as skillOf,
   skillMaterials,
+  skillOf,
   skillProof,
   stageOf,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
 import { MaterialViews } from '../library/material-views';
 import { StudyFiles } from '../library/study-files';
-import { StudyActions } from '../state/study-actions';
+import { PlanEditor } from '../state/plan-editor';
 import { StudyStore } from '../state/study-store';
 import { FinishLine } from './finish-line';
 import { F } from './format';
@@ -57,7 +57,8 @@ import { TitleLine } from './title-line';
           ahButton="secondary"
           size="sm"
           type="button"
-          (click)="actions.setParked(skill(), false)"
+          aria-haspopup="dialog"
+          (click)="editor.edit(skill())"
         >
           Bring back
         </button>
@@ -69,17 +70,19 @@ import { TitleLine } from './title-line';
       <st-title-line [skill]="skill()" />
       <st-skill-ties [skill]="skill()" (go)="go.emit($event)" />
       <div class="folds">
-        <details>
-          <summary>
-            What to learn
-            <span class="st-muted st-num">{{ g.learn.length }}</span>
-          </summary>
-          <ol>
-            @for (topic of g.learn; track topic) {
-              <li>{{ topic }}</li>
-            }
-          </ol>
-        </details>
+        @if (g.learn.length) {
+          <details>
+            <summary>
+              What to learn
+              <span class="st-muted st-num">{{ g.learn.length }}</span>
+            </summary>
+            <ol>
+              @for (topic of g.learn; track topic) {
+                <li>{{ topic }}</li>
+              }
+            </ol>
+          </details>
+        }
         <details>
           <summary>
             Materials
@@ -92,7 +95,7 @@ import { TitleLine } from './title-line';
                 <span class="st-muted">{{ m.meta }}</span>
               </li>
             } @empty {
-              <li>All of them are done.</li>
+              <li>None yet: add your own in Learn.</li>
             }
           </ul>
         </details>
@@ -124,14 +127,16 @@ import { TitleLine } from './title-line';
     } @else {
       <div class="cols">
         <div class="about">
-          <section>
-            <h4 class="st-h">What to learn</h4>
-            <ol>
-              @for (topic of g.learn; track topic) {
-                <li>{{ topic }}</li>
-              }
-            </ol>
-          </section>
+          @if (g.learn.length) {
+            <section>
+              <h4 class="st-h">What to learn</h4>
+              <ol>
+                @for (topic of g.learn; track topic) {
+                  <li>{{ topic }}</li>
+                }
+              </ol>
+            </section>
+          }
           @if (g.practice) {
             <section>
               <h4 class="st-h">Where to practise</h4>
@@ -148,6 +153,11 @@ import { TitleLine } from './title-line';
       <section class="materials">
         <h4 class="st-h">Materials, in the order to use them</h4>
         <st-skill-materials [block]="block()" [named]="false" />
+        @if (!block().list.length) {
+          <p class="st-small st-muted">
+            None yet: add your own with "Add your own material", below.
+          </p>
+        }
       </section>
     }
   `,
@@ -251,7 +261,7 @@ export class SkillGuideView {
   private readonly store = inject(StudyStore);
   private readonly files = inject(StudyFiles);
   private readonly views = inject(MaterialViews);
-  protected readonly actions = inject(StudyActions);
+  protected readonly editor = inject(PlanEditor);
   readonly skill = input.required<number>();
   /** The short version, for a narrow panel. */
   readonly brief = input(false);
@@ -297,7 +307,7 @@ export class SkillGuideView {
       case 'weekly':
         return {
           label: 'Every week',
-          text: `${F.h(skillOf(n).hours)} h in a full week · ${F.h(logged)} h logged so far`,
+          text: `${F.h(skillOf(state, n).hours)} h in a full week · ${F.h(logged)} h logged so far`,
           parked,
         };
       case 'parked':

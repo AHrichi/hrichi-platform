@@ -6,6 +6,10 @@
 // gate check. So a number never changes hands: a new skill, milestone or
 // check goes at the end, and one whose meaning changes is retired and
 // replaced. plan.spec.ts holds the numbers of the plan before this one.
+//
+// This is the plan as built. What the learner made of it (ADR-0075), a skill
+// moved, added or parked, is in the tracker: ask tracks.ts, not this file,
+// which phase a skill is in and what comes after it.
 
 export type PhaseNumber = 1 | 2 | 3 | 4;
 
@@ -33,10 +37,17 @@ export interface Skill {
   readonly hours: number;
   /** The plan's own choice; the learner can park a skill or bring it back. */
   readonly track: SkillTrack;
+  /** The learner added it (ADR-0075). */
+  readonly own?: true;
 }
 
 export interface GateCheck {
   readonly text: string;
+  /**
+   * The skill it shows. The check goes where the skill goes: to the gate of
+   * the phase it's in, and out of sight while it's parked.
+   */
+  readonly skill?: number;
   /** Its own date, `YYYY-MM-DD`, when it's due before the gate. */
   readonly by?: string;
   /** No longer asked for: shown only to a learner who ticked it. */
@@ -137,7 +148,7 @@ const PLAN_ORDER: Readonly<Record<PhaseNumber, readonly number[]>> = {
 };
 
 /**
- * The order the skills are studied in. Parked ones follow by number, where
+ * The order the plan studies its skills in, before the learner changes it. Parked ones follow by number, where
  * they take their place again when they're brought back; the weekly ones,
  * which have no turn, come last.
  */
@@ -149,9 +160,26 @@ export const STUDY_ORDER: readonly Skill[] = [
   ...SKILLS.filter((s) => s.track === 'weekly'),
 ];
 
-/** A skill's place in STUDY_ORDER, for sorting. */
-export function studyRank(n: number): number {
-  return STUDY_ORDER.findIndex((s) => s.n === n);
+/**
+ * The numbers of the skills a learner adds (ADR-0075): far above the plan's,
+ * which grow by one, and drawn at random, so that two devices offline never
+ * give the same one.
+ */
+export const OWN_FIRST = 100_000;
+export const OWN_LAST = 999_999;
+
+/** Whether a number can be a learner's own skill. */
+export function isOwnSkill(n: number): boolean {
+  return Number.isInteger(n) && n >= OWN_FIRST && n <= OWN_LAST;
+}
+
+/** Whether a number can be a skill: the plan's or the learner's own. */
+export function isSkillNumber(n: unknown): n is number {
+  return (
+    Number.isInteger(n) &&
+    (((n as number) >= 1 && (n as number) <= SKILLS.length) ||
+      isOwnSkill(n as number))
+  );
 }
 
 /**
@@ -169,14 +197,17 @@ export const PHASES: readonly Phase[] = [
     gate: '2027-03-14',
     checks: [
       {
+        skill: 14,
         text: 'Without AI, in 90 minutes, add an endpoint with a migration, a test and an access check',
       },
       retired('CI is green on every push and the service is live behind HTTPS'),
       { text: 'Explain every file in a 15-minute recorded walkthrough' },
       {
+        skill: 14,
         text: 'An API with login, roles, SQL and tests, built without AI',
       },
       {
+        skill: 42,
         text: 'At least 40 applications sent, and every reply logged',
         by: '2027-03-07',
       },
@@ -198,9 +229,11 @@ export const PHASES: readonly Phase[] = [
         'Without AI, in 90 minutes, add a secured endpoint to the Spring Boot gateway with a test',
       ),
       {
+        skill: 38,
         text: 'Shop app live behind HTTPS, with a README on its architecture and a 3-minute video',
       },
       {
+        skill: 37,
         text: 'The Angular and Java tests run on every push, and are green',
       },
     ],
@@ -215,12 +248,15 @@ export const PHASES: readonly Phase[] = [
       ),
       retired('At least 40 applications sent and every reply logged'),
       {
+        skill: 35,
         text: 'Sketch a system design aloud in 30 minutes and name its first failure',
       },
       {
+        skill: 16,
         text: 'The agent works in the live shop app, with a loop cap, a spend cap and your approval before it writes',
       },
       {
+        skill: 16,
         text: 'Prompt-injection tests run on the agent, and the README says what still gets through',
       },
     ],
@@ -238,9 +274,16 @@ export const PHASES: readonly Phase[] = [
       ),
       retired('C_ABAPD passed, or the retake booked within 4 weeks'),
       retired('At least 15 SAP-specific applications sent'),
-      { text: 'A shop screen rebuilt in React, with the same tests' },
-      { text: 'Slow work in the shop app runs on a queue, with retries' },
       {
+        skill: 39,
+        text: 'A shop screen rebuilt in React, with the same tests',
+      },
+      {
+        skill: 19,
+        text: 'Slow work in the shop app runs on a queue, with retries',
+      },
+      {
+        skill: 20,
         text: 'Explain a real design in ten minutes, down to what fails first',
       },
     ],
@@ -476,12 +519,9 @@ export const DAY_NAMES = [
   'Sun',
 ] as const;
 
+/** A skill of the plan as built, by its number. */
 export function skill(n: number): Skill {
   const found = SKILLS[n - 1];
   if (!found || found.n !== n) throw new RangeError(`No skill #${n}`);
   return found;
-}
-
-export function phaseOf(n: number): Phase {
-  return PHASES[skill(n).phase - 1];
 }

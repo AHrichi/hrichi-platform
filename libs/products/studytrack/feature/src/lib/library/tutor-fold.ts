@@ -86,6 +86,7 @@ export class TutorFold {
               m,
               currentSkill(this.store.model()),
             ),
+            this.store.state(),
           ),
         });
       });

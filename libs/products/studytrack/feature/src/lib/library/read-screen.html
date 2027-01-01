@@ -144,7 +144,7 @@
       <div class="state">
         <p class="st-sub">
           <span class="st-tag">{{ types[m.type] }}</span>
-          {{ f.skill(skill()) }}
+          {{ f.skill(skill(), store.state()) }}
         </p>
         @switch (phase()) {
           @case ('loading') {

@@ -165,10 +165,11 @@ describe('the Roadmap', () => {
     expect(root.querySelector('st-weekly-loop')).toBeNull();
   });
 
-  it('puts a skill brought back at the end of the last phase', async () => {
+  it('puts a skill brought back where the form says: the last phase, at its end', async () => {
     const { harness, root, store, press } = await openScreen('/roadmap');
     await press(/^Parked/);
     await press(/^Bring back #11 /);
+    await press(/^Bring it back/);
     const last = Array.from(
       root.querySelectorAll('ah-route-map .line:last-child .stop .name'),
     ).map(text);
@@ -182,7 +183,7 @@ describe('the Roadmap', () => {
       'Gate 4',
     ]);
     expect(text(root.querySelector('.toast'))).toContain(
-      '#11 is back in the plan',
+      '#11 is back, in phase 4',
     );
     store.undo();
     await settle(harness);

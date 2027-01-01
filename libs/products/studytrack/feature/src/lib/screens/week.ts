@@ -18,7 +18,7 @@ import {
   sentApplications,
   skillMaterials,
   START,
-  studyRank,
+  studyOrder,
   trackOf,
   weekHours,
   weeklyApplications,
@@ -227,7 +227,10 @@ export class WeekScreen {
         empty: model.capacity(d) > 0 && d < today ? 'Nothing logged' : 'Rest',
       };
     });
-    const skills = [...used].sort((a, b) => studyRank(a) - studyRank(b));
+    const order = studyOrder(state).map((s) => s.n);
+    const skills = [...used].sort(
+      (a, b) => order.indexOf(a) - order.indexOf(b),
+    );
     const materials = allMaterials(state, this.files.ids());
     const seen = new Set<string>();
     const applications = sentApplications(state).filter((a) => {
@@ -242,7 +245,7 @@ export class WeekScreen {
       sub:
         `${formatDay(start)} to ${formatDay(start + 6)}` +
         (skills.length
-          ? ` · ${skills.length > 1 ? 'skills' : 'skill'} ${skills.map((n) => `#${n}`).join(', ')}`
+          ? ` · ${skills.length > 1 ? 'skills' : 'skill'} ${skills.map((n) => F.tag(n, state)).join(', ')}`
           : ''),
       logged,
       planned,

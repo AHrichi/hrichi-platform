@@ -207,6 +207,10 @@
 </main>
 
 <st-recalculate-dialog [(open)]="recalculating" />
+<!-- Opened by a press, so not in the first download. -->
+@defer (when editor.editing() !== null; prefetch on idle) {
+  <st-skill-dialog />
+}
 <st-recall-dialog />
 <st-away-dialog />
 <st-lock-dialog />

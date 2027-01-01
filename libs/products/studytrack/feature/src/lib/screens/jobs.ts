@@ -281,7 +281,10 @@ export class JobsScreen {
     return {
       now: titleText({ title, plus }),
       words: searchWords(state),
-      next: next && { name: titleText(next), after: F.short(next.skill.n) },
+      next: next && {
+        name: titleText(next),
+        after: F.short(next.skill.n, this.store.state()),
+      },
     };
   });
   protected readonly kpis = computed(() => {

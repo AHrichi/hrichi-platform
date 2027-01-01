@@ -1,5 +1,5 @@
 import { currentSkill, type TrackModel } from './model';
-import { MILESTONES, type Skill, skill, STUDY_ORDER } from './plan.data';
+import { isOwnSkill, MILESTONES, type Skill } from './plan.data';
 import {
   FIRST_SEARCH,
   FIRST_TITLE,
@@ -10,10 +10,26 @@ import {
   type SkillGuide,
 } from './roadmap.data';
 import type { TrackState } from './state';
-import { planSkills, trackOf } from './tracks';
+import {
+  planSkills,
+  type PlanShape,
+  skillOf,
+  skillTag,
+  studyOrder,
+  trackOf,
+} from './tracks';
+
+/** A skill the learner added has what they give it: a name and hours. */
+const OWN_GUIDE: SkillGuide = {
+  why: 'A skill you added to the plan.',
+  learn: [],
+  can: [],
+  needs: [],
+};
 
 /** What a skill is for and what to learn in it. */
 export function guideOf(n: number): SkillGuide {
+  if (isOwnSkill(n)) return OWN_GUIDE;
   const guide = SKILL_GUIDES[n];
   if (!guide) throw new Error(`No guide for skill ${n}`);
   return guide;
@@ -101,11 +117,13 @@ export function needsOf(state: TrackState, n: number): Link[] {
 
 /** The skills that build on it, in study order; parked ones left out. */
 export function unlocks(state: TrackState, n: number): Link[] {
-  return STUDY_ORDER.flatMap((other) =>
-    guideOf(other.n)
-      .needs.filter((need) => need.skill === n)
-      .map((need) => link(state, { skill: other.n, why: need.why })),
-  ).filter((other) => !other.parked);
+  return studyOrder(state)
+    .flatMap((other) =>
+      guideOf(other.n)
+        .needs.filter((need) => need.skill === n)
+        .map((need) => link(state, { skill: other.n, why: need.why })),
+    )
+    .filter((other) => !other.parked);
 }
 
 /** Where a skill stands for the learner. */
@@ -240,7 +258,7 @@ export function titleNews(state: TrackState, n: number): string {
   if (!after) return '';
   const { step, waitsFor } = after;
   if (step.reached) return `you can apply as ${titleText(step)}`;
-  const missing = waitsFor.map((s) => `#${s.n}`);
+  const missing = waitsFor.map((s) => skillTag(state, s.n));
   const list =
     missing.length > 2
       ? `${missing.length} skills before it`
@@ -248,12 +266,13 @@ export function titleNews(state: TrackState, n: number): string {
   return `${step.title} comes after ${list}`;
 }
 
-/** A skill's name on the map: `Java + Spring Boot`. */
-export function shortName(n: number): string {
-  return SHORT_NAMES[n] ?? skill(n).name;
-}
+/** The longest name a stop on the map has room for. */
+const STOP_NAME_MAX = 24;
 
-/** Every skill's name by its number, for links: `#14 Java and Spring Boot`. */
-export function skillLabel(n: number): string {
-  return `#${n} ${skill(n).name}`;
+/** A skill's name on the map: `Java + Spring Boot`. */
+export function shortName(state: PlanShape, n: number): string {
+  const name = SHORT_NAMES[n] ?? skillOf(state, n).name;
+  return isOwnSkill(n) && name.length > STOP_NAME_MAX
+    ? `${name.slice(0, STOP_NAME_MAX - 1).trimEnd()}…`
+    : name;
 }

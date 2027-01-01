@@ -1,6 +1,6 @@
 import { parseDay, PLAN_START, weekOf } from './dates';
 import { baseHours } from './hours';
-import { PHASES, PLAN_VERSION } from './plan.data';
+import { PHASES, PLAN_VERSION, type Skill } from './plan.data';
 import type { TrackState } from './state';
 import { planSkills } from './tracks';
 
@@ -13,6 +13,8 @@ export interface Targets {
   readonly since: number;
   /** Whether the learner moved them. */
   readonly moved: boolean;
+  /** They put gates on days of their own; nothing was counted again. */
+  readonly byHand: boolean;
   /** Each gate's target day, phases 1 to 4. */
   readonly gates: readonly number[];
   /** Gate 4, the catch-up week included. */
@@ -36,6 +38,7 @@ export const PLAN_END = PLAN_GATES[PLAN_GATES.length - 1];
 interface Dates {
   readonly since: number;
   readonly moved: boolean;
+  readonly byHand: boolean;
   readonly gates: readonly number[];
   /** Hours done before `since`. */
   readonly before: number;
@@ -43,12 +46,23 @@ interface Dates {
   readonly due: readonly number[];
 }
 
+/**
+ * The hours a skill of the plan is due. One of the plan's own counts for the
+ * hours the plan gave it, so raising an estimate asks for no more by a gate.
+ * One the learner added or brought back was in no dates: its estimate is all
+ * there is to go by.
+ */
+export function dueHours(state: TrackState, s: Skill): number {
+  if (!s.own && s.track === 'plan') return s.hours;
+  return state.est[s.n] ?? s.hours;
+}
+
 /** The hours due by each of the plan's gates, for the skills in it now. */
-function planDue(state: TrackState): number[] {
+export function planDue(state: TrackState): number[] {
   return PHASES.map((phase) =>
     planSkills(state)
       .filter((s) => s.phase <= phase.n)
-      .reduce((sum, s) => sum + s.hours, 0),
+      .reduce((sum, s) => sum + dueHours(state, s), 0),
   );
 }
 
@@ -57,14 +71,15 @@ function planDue(state: TrackState): number[] {
  * days with `capacity`, so a rest day never puts the learner behind.
  */
 function through(dates: Dates, capacity: (day: number) => number): Targets {
-  const { since, moved, gates, before, due } = dates;
+  const { since, moved, byHand, gates, before, due } = dates;
   const end = gates[gates.length - 1];
   // The last study day is a week before Gate 4, the catch-up week, so a
   // short phase 4 can end with phase 3. A gate that adds no hours was
   // finished before: its date shapes nothing.
   const stops: { day: number; due: number }[] = [];
   gates.forEach((gate, i) => {
-    const day = i === gates.length - 1 ? gate - 7 : gate;
+    // A date set by hand can be closer than that week.
+    const day = Math.max(since, i === gates.length - 1 ? gate - 7 : gate);
     const last = stops[stops.length - 1];
     if (due[i] <= (last?.due ?? before)) return;
     if (last && day <= last.day) last.due = due[i];
@@ -87,6 +102,7 @@ function through(dates: Dates, capacity: (day: number) => number): Targets {
   return {
     since,
     moved,
+    byHand,
     gates,
     end,
     weeks: weekOf(end),
@@ -112,6 +128,7 @@ export function targetsOf(
       {
         since: PLAN_START,
         moved: false,
+        byHand: false,
         gates: PLAN_GATES,
         before: 0,
         due: planDue(state),
@@ -123,6 +140,7 @@ export function targetsOf(
     {
       since: parseDay(re.d),
       moved: true,
+      byHand: re.hand === true,
       gates: re.g.map(parseDay),
       before: re.h,
       due: re.p,

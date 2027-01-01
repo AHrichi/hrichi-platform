@@ -44,12 +44,15 @@ function full(): TrackState {
   state.logs = [
     { id: 'old', d: '2026-12-29', s: 3, h: 1, n: '', at: 1 },
     { id: 'new', d: '2026-12-30', s: 36, h: 2, n: '"plan":2', at: 2 },
+    { id: 'own', d: '2026-12-31', s: 100007, h: 1, n: '', at: 3 },
   ];
   state.done = { 3: '2026-12-30', 36: '2026-12-31' };
   state.est = { 36: 20 };
   state.ms = { 47: '2026-12-31' };
   state.can = { '36-0': '2026-12-30' };
   state.park = { 17: 1 };
+  state.pos = { 21: { f: 4, o: 3.5 }, 100007: { f: 2, o: 3 } };
+  state.own = { 100007: { name: 'Kafka', h: 12 } };
   state.hab = { 4: { noai: true, french: true } };
   state.set = { ...state.set, wh: 18, same: true };
   state.re = replanAt(state, START + 24, 18);
@@ -72,9 +75,17 @@ function kept({ jt, ...state }: TrackState): Omit<TrackState, 'jt'> {
 const stored = <T>(key: string): T =>
   JSON.parse(localStorage.getItem(key) ?? 'null') as T;
 
+/** What the version just before ADR-0075 does: it knows the plan's skills. */
+function beforeEditing(value: TrackState) {
+  const { pos, own, ...state } = structuredClone(value);
+  void [pos, own];
+  state.logs = state.logs.filter((l) => l.s <= 42);
+  return { ...state, ver: 3 };
+}
+
 /** What the version just before ADR-0063 does: it reads them all as sent. */
 function beforeFollowUp(value: TrackState) {
-  const { jobs, ver, ...state } = structuredClone(value);
+  const { jobs, ver, ...state } = beforeEditing(value);
   void [jobs, ver];
   for (const app of state.apps) {
     if (app.st === 'ready' || app.st === 'replied') app.st = 'applied';
@@ -143,7 +154,12 @@ describe('an older version saving the tracker', () => {
     localStorage.setItem(STAMPS_KEY, JSON.stringify(stamps));
 
     const state = local().load();
-    expect(state.logs.map((l) => l.id).sort()).toEqual(['later', 'new', 'old']);
+    expect(state.logs.map((l) => l.id).sort()).toEqual([
+      'later',
+      'new',
+      'old',
+      'own',
+    ]);
     expect(state.set).toMatchObject({ wh: 30 });
     expect(state.set.same).toBeUndefined();
     expect(state.re).toBeNull();
@@ -180,6 +196,17 @@ describe('an older version saving the tracker', () => {
       STATE_KEY,
       JSON.stringify(beforeFollowUp(stored<TrackState>(STATE_KEY))),
     );
+    expect(local().load()).toEqual(state);
+    expect(local().mend()).toBe(true);
+    expect(stored<TrackState>(STATE_KEY)).toEqual(kept(state));
+  });
+
+  it('loses no change to the plan when it is the one just before (ADR-0075)', () => {
+    const state = full();
+    local().save(blankState(), state, at);
+    const older = beforeEditing(stored<TrackState>(STATE_KEY));
+    expect(older.logs).toHaveLength(2);
+    localStorage.setItem(STATE_KEY, JSON.stringify(older));
     expect(local().load()).toEqual(state);
     expect(local().mend()).toBe(true);
     expect(stored<TrackState>(STATE_KEY)).toEqual(kept(state));
@@ -269,6 +296,9 @@ describe('records an older version pulled and dropped', () => {
       push: [
         record('can-do', '36-2', { d: '2027-01-02' }),
         record('log', 'far', { d: '2027-01-02', s: 36, h: 1, n: '', at: 5 }),
+        // And changes the plan there (ADR-0075).
+        record('skill-place', '7', { f: 3, o: 9 }),
+        record('own-skill', '100008', { name: 'Terraform', h: 8 }),
       ],
     });
     const { cursor } = pushed.body as { cursor: number };
@@ -293,6 +323,11 @@ describe('records an older version pulled and dropped', () => {
       '36-2': '2027-01-02',
     });
     expect(store.state().logs.map((l) => l.id)).toContain('far');
+    expect(store.state().pos).toMatchObject({ 7: { f: 3, o: 9 } });
+    expect(store.state().own).toEqual({
+      100007: { name: 'Kafka', h: 12 },
+      100008: { name: 'Terraform', h: 8 },
+    });
 
     // The next start goes on from where it was.
     const again = start(service);

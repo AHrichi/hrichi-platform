@@ -148,7 +148,7 @@ describe('cards', () => {
   });
 
   it('leaves a revisit card when a skill is done, one per skill', () => {
-    const c = revisitCard(1, DAY);
+    const c = revisitCard(blankState(), 1, DAY);
     expect(c.id).toBe('rv1');
     expect(c.s).toBe(1);
     expect(c.q).toContain('Python for backend');

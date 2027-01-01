@@ -598,7 +598,7 @@ export class ReadScreen {
     if (m) {
       this.tutor.material.set({
         title: m.title,
-        skill: F.skill(this.skill()),
+        skill: F.skill(this.skill(), this.store.state()),
       });
     }
     await this.close();

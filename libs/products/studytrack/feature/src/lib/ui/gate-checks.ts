@@ -28,8 +28,12 @@ import { F } from './format';
         }
         @if (c.retired) {
           <span class="st-tag">from the earlier plan</span>
+        } @else if (c.parked) {
+          <span class="st-tag">its skill is parked</span>
         }
       </st-check>
+    } @empty {
+      <p class="st-empty">Nothing to check: its skills are parked or moved.</p>
     }
   `,
   styles: `

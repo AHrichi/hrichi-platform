@@ -5,11 +5,9 @@ import {
   MILESTONES,
   NEVER_DROP,
   PHASES,
-  phaseOf,
   skill,
   SKILLS,
   STUDY_ORDER,
-  studyRank,
 } from './plan.data';
 import { MATERIAL_BY_ID } from './materials.data';
 
@@ -181,8 +179,9 @@ describe('the plan', () => {
 
   it('puts the job first: Angular by hand, then Java, then SQL', () => {
     expect(STUDY_ORDER.slice(0, 3).map((s) => s.n)).toEqual([36, 14, 3]);
-    expect(studyRank(1)).toBeGreaterThan(studyRank(38));
-    expect(phaseOf(14).name).toBe('Hireable core');
+    const order = STUDY_ORDER.map((s) => s.n);
+    expect(order.indexOf(1)).toBeGreaterThan(order.indexOf(38));
+    expect(skill(14).phase).toBe(1);
     expect(skill(23).track).toBe('parked');
     expect(() => skill(99)).toThrow(RangeError);
   });
@@ -210,7 +209,7 @@ describe('the plan', () => {
       // The weekly French has checks only; the others have something to make.
       if (s.n !== 40) expect(own.length, s.name).toBeGreaterThan(0);
       for (const m of own) {
-        if (m.by) expect(m.by <= phaseOf(s.n).gate, m.text).toBe(true);
+        if (m.by) expect(m.by <= PHASES[s.phase - 1].gate, m.text).toBe(true);
       }
     }
     for (const phase of PHASES) {

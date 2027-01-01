@@ -9,6 +9,7 @@ export * from './lib/state';
 export * from './lib/targets';
 export * from './lib/model';
 export * from './lib/replan';
+export * from './lib/plan-edit';
 export * from './lib/jobs';
 export * from './lib/follow-up';
 export * from './lib/materials';

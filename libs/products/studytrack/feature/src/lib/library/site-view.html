@@ -196,7 +196,7 @@
                 <st-status-select [material]="m" />
               </div>
               <p class="st-small">
-                {{ f.skill(skill()) }}
+                {{ f.skill(skill(), store.state()) }}
                 @if (meta()) {
                   <span class="st-muted">· {{ meta() }}</span>
                 }

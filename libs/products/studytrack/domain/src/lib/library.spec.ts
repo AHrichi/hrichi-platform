@@ -98,7 +98,9 @@ describe('studyLmLink', () => {
   });
 
   it('hands StudyLM the skill, its domain and the focus notes', () => {
-    const url = new URL(studyLmLink('https://studylm.example', 1, 'My notes'));
+    const url = new URL(
+      studyLmLink(blankState(), 'https://studylm.example', 1, 'My notes'),
+    );
     expect(url.origin + url.pathname).toBe('https://studylm.example/roadmap');
     expect(url.searchParams.get('new')).toBe('Python for backend');
     expect(url.searchParams.get('domain')).toBe('languages-runtimes');

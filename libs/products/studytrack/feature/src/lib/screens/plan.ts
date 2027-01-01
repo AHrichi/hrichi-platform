@@ -21,7 +21,9 @@ import {
   parkedSkills,
   parseDay,
   phaseHours,
+  type PhaseNumber,
   phaseOf,
+  planChanges,
   PHASES,
   planSkills,
   plural,
@@ -30,8 +32,10 @@ import {
   weekOf,
 } from '@ah/products/studytrack/domain';
 import { RouterLink } from '@angular/router';
-import { AhButton, AhSegmentedControl } from '@ah/ui';
+import { AhButton, AhModal, AhSegmentedControl } from '@ah/ui';
 import { MaterialViews } from '../library/material-views';
+import { GateDialog } from '../plan/gate-dialog';
+import { PlanEditor } from '../state/plan-editor';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { SyncPanel } from '../sync/sync-panel';
@@ -43,18 +47,21 @@ import { ParkedList } from '../ui/parked-list';
 
 /**
  * The plan: each phase with its skills, estimates, milestones and gate
- * checks; what runs every week and what is parked; the settings every date
+ * checks, all of it the learner's to change (ADR-0075); what runs every week
+ * and what is parked; the settings every date
  * follows; backups; and device sync.
  */
 @Component({
   selector: 'st-plan',
   imports: [
     AhButton,
+    AhModal,
     AhSegmentedControl,
     Check,
     FoldAll,
     FoldCard,
     GateChecks,
+    GateDialog,
     ParkedList,
     RouterLink,
     SyncPanel,
@@ -163,6 +170,16 @@ import { ParkedList } from '../ui/parked-list';
       gap: var(--space-1) var(--space-4);
     }
 
+    .changes {
+      display: grid;
+      gap: var(--space-3);
+      margin: 0 0 var(--space-4);
+
+      dd {
+        margin: 0;
+      }
+    }
+
     h4 {
       margin: var(--space-5) 0 var(--space-2);
       font-size: var(--font-size-300);
@@ -189,6 +206,7 @@ import { ParkedList } from '../ui/parked-list';
 export class PlanScreen {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
+  protected readonly editor = inject(PlanEditor);
   protected readonly views = inject(MaterialViews);
   protected readonly f = F;
   protected readonly dayNames = DAY_NAMES;
@@ -198,7 +216,7 @@ export class PlanScreen {
 
   protected readonly currentPhase = computed(() => {
     const cur = currentSkill(this.store.model());
-    return cur === null ? 0 : phaseOf(cur).n;
+    return cur === null ? 0 : phaseOf(this.store.state(), cur).n;
   });
 
   protected readonly cards = computed(
@@ -209,6 +227,7 @@ export class PlanScreen {
         ),
         ['plan:every-week', true],
         ['plan:parked', true],
+        ...(this.changes() ? [['plan:changes', true] as const] : []),
         ['plan:settings', true],
         ['plan:your-devices', false],
       ] as const,
@@ -235,7 +254,7 @@ export class PlanScreen {
           projected === null ? 'unknown' : formatWeekday(projected)
         }`,
         summary: `${F.h(hours.done)} of ${F.h(hours.total)} h · ${standing.label}`,
-        main: mainMaterials(p.n),
+        main: mainMaterials(state, p.n),
         skills: planSkills(state, p.n).map((s) => {
           const logged = model.logged[s.n] ?? 0;
           const estimate = model.estimate[s.n];
@@ -243,7 +262,8 @@ export class PlanScreen {
           const end = model.plan.end[s.n];
           return {
             n: s.n,
-            name: F.skill(s.n),
+            name: F.skill(s.n, state),
+            own: !!s.own,
             keep: NEVER_DROP.includes(s.n),
             drop: DROP_FIRST.includes(s.n),
             done: !!done,
@@ -288,6 +308,44 @@ export class PlanScreen {
         : "The plan's weeks",
     };
   });
+
+  // The learner's own version of the plan (ADR-0075)
+
+  /** The phase whose gate is being moved. */
+  protected readonly movingGate = signal<PhaseNumber | null>(null);
+  protected readonly restoring = signal(false);
+
+  /** What differs from the plan as built, by name; null when nothing does. */
+  protected readonly changes = computed(() => {
+    const state = this.store.state();
+    const changes = planChanges(state);
+    if (!changes.count) return null;
+    const names = (skills: readonly number[]) =>
+      skills.map((n) => F.skill(n, state)).join(', ');
+    return {
+      summary: plural(changes.count, 'change'),
+      rows: [
+        { what: 'Added by you', which: names(changes.added) },
+        { what: 'Brought back', which: names(changes.back) },
+        { what: 'Moved', which: names(changes.moved) },
+        { what: 'Parked', which: names(changes.parked) },
+        { what: 'Your own hours', which: names(changes.estimates) },
+        {
+          what: 'Gate dates',
+          which: !changes.dates
+            ? ''
+            : state.re?.hand
+              ? 'Set by you'
+              : 'Recalculated',
+        },
+      ].filter((row) => row.which),
+    };
+  });
+
+  protected restorePlan(): void {
+    this.actions.restorePlan();
+    this.restoring.set(false);
+  }
 
   protected setEstimate(skill: number, event: Event): void {
     const input = event.target as HTMLInputElement;

@@ -1,12 +1,14 @@
 import {
   FLUENT_CORE,
+  MAIN_MATERIALS,
   type Material,
   MATERIAL_BY_ID,
   MATERIALS,
   OPTIONAL_MATERIALS,
 } from './materials.data';
+import type { PhaseNumber } from './plan.data';
 import type { MyMaterial, TrackState } from './state';
-import { trackOf } from './tracks';
+import { planSkills, type PlanShape, trackOf } from './tracks';
 
 const ownMaterial = (m: MyMaterial): Material => ({
   id: m.id,
@@ -60,6 +62,22 @@ export function materialSkill(
   const { skills } = material;
   if (current !== null && skills.includes(current)) return current;
   return skills.find((n) => trackOf(state, n) !== 'parked') ?? skills[0] ?? 1;
+}
+
+/**
+ * A phase's main materials. Each is in the phase of the first skill that is
+ * studied with it, so it moves with that skill, and goes when it's parked.
+ */
+export function mainMaterials(
+  state: PlanShape,
+  phase: PhaseNumber,
+): readonly Material[] {
+  const plan = planSkills(state);
+  return [...MAIN_MATERIALS].flatMap((id) => {
+    const material = MATERIAL_BY_ID.get(id);
+    const first = plan.find((s) => material?.skills.includes(s.n));
+    return material && first?.phase === phase ? [material] : [];
+  });
 }
 
 /** Whether Fluent Python has chapters for a skill. */

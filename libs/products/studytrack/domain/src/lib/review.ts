@@ -1,7 +1,8 @@
 import { isIsoDay, isoDay, parseDay } from './dates';
 import type { Chapter } from './materials.data';
-import { skill as skillOf, SKILLS } from './plan.data';
-import { SKILL_GUIDES } from './roadmap.data';
+import { isSkillNumber } from './plan.data';
+import { guideOf } from './roadmap';
+import { type PlanShape, skillLabel } from './tracks';
 
 /**
  * Review cards and their schedule (ADR-0038). Testing yourself and spacing
@@ -314,14 +315,19 @@ export const chapterCardId = (n: number) => `fp${n}`;
  * then about a week, then a month, instead of never again. Its id is fixed:
  * two devices marking the same skill done make one card.
  */
-export function revisitCard(n: number, today: string, now = Date.now()): Card {
-  const s = skillOf(n);
+export function revisitCard(
+  state: PlanShape,
+  n: number,
+  today: string,
+  now = Date.now(),
+): Card {
+  const { can } = guideOf(n);
   return newCard(
     {
       id: revisitId(n),
       skill: n,
-      q: `From memory: the main ideas of #${n} ${s.name}, and one thing you built with them.`,
-      a: `Check that you still can: ${SKILL_GUIDES[n].can.join('; ')}.`,
+      q: `From memory: the main ideas of ${skillLabel(state, n)}, and one thing you built with them.`,
+      a: can.length ? `Check that you still can: ${can.join('; ')}.` : '',
     },
     today,
     now,
@@ -346,9 +352,6 @@ export function chapterCard(
     now,
   );
 }
-
-const isSkillNumber = (n: unknown): n is number =>
-  Number.isInteger(n) && (n as number) >= 1 && (n as number) <= SKILLS.length;
 
 const num = (v: unknown, lo: number, hi: number, fallback = 0) =>
   typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : fallback;

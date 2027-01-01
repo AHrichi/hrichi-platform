@@ -16,7 +16,7 @@ import {
   firstDays,
   formatDay,
   formatWeekday,
-  gateChecks,
+  gateCount,
   gateStanding,
   needsOf,
   parkedSkills,
@@ -70,7 +70,7 @@ const gateId = (phase: number) => `gate-${phase}`;
   styleUrl: './roadmap.scss',
 })
 export class RoadmapScreen {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   private readonly injector = inject(Injector);
   private readonly detail = viewChild<ElementRef<HTMLElement>>('detail');
   protected readonly f = F;
@@ -88,8 +88,7 @@ export class RoadmapScreen {
     const first = firstDays(model);
     return PHASES.map((p, i) => {
       const hours = phaseHours(state, model, p.n);
-      const checks = gateChecks(state, p).filter((c) => !c.retired);
-      const ticked = checks.filter((c) => c.done).length;
+      const checks = gateCount(state, p);
       return {
         id: `phase-${p.n}`,
         label: p.name,
@@ -104,7 +103,7 @@ export class RoadmapScreen {
             const from = first[n];
             return {
               id: String(n),
-              label: shortName(n),
+              label: shortName(state, n),
               mark: String(n),
               note:
                 stage === 'done'
@@ -124,12 +123,12 @@ export class RoadmapScreen {
             id: gateId(p.n),
             label: `Gate ${p.n}`,
             mark: `G${p.n}`,
-            note: `${F.whole(formatDay(model.targets.gates[i]))}, ${F.whole(`${ticked} of ${checks.length}`)}`,
+            note: `${F.whole(formatDay(model.targets.gates[i]))}, ${F.whole(`${checks.done} of ${checks.total}`)}`,
             kind: 'gate' as const,
             state:
-              ticked === checks.length
+              checks.total && checks.done === checks.total
                 ? ('done' as const)
-                : ticked
+                : checks.done
                   ? ('started' as const)
                   : ('waiting' as const),
           },
@@ -182,7 +181,7 @@ export class RoadmapScreen {
       next: {
         name: same ? nextAdds : next.title,
         added: same ? '' : nextAdds,
-        after: F.short(next.skill.n),
+        after: F.short(next.skill.n, this.store.state()),
         skill: next.skill.n,
       },
     };
@@ -191,7 +190,7 @@ export class RoadmapScreen {
   /** What runs beside the plan, by name; empty when all of it is parked. */
   protected readonly weekly = computed(() =>
     weeklySkills(this.store.state())
-      .map((s) => shortName(s.n))
+      .map((s) => shortName(this.store.state(), s.n))
       .join(', '),
   );
 

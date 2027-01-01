@@ -561,7 +561,7 @@ export class SessionBar {
   selector: 'st-skill-log',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h3 class="title">Logged on {{ f.skill(skill()) }}</h3>
+    <h3 class="title">Logged on {{ f.skill(skill(), store.state()) }}</h3>
     @if (logs().length) {
       <p class="st-small st-muted total">
         {{ f.h(total()) }} h in {{ count() }}
@@ -627,7 +627,7 @@ export class SessionBar {
   `,
 })
 export class SkillLog {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   protected readonly f = F;
   readonly skill = input.required<number>();
   private readonly all = computed(() =>

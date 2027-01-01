@@ -45,7 +45,7 @@ export class TitleLine {
     const { step, waitsFor } = after;
     const name = titleText(step);
     if (step.reached) return { lead: 'You can apply as', name, wait: '.' };
-    const names = waitsFor.map((s) => F.short(s.n));
+    const names = waitsFor.map((s) => F.short(s.n, state));
     const wait =
       names.length > 3
         ? `, once the ${names.length} skills before it are finished too.`

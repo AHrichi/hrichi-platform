@@ -76,7 +76,7 @@ const ENDED = 0;
             <h2 class="st-title" id="watch-title">{{ m.title }}</h2>
             <p class="st-sub">
               <span class="st-tag">{{ types[m.type] }}</span>
-              {{ f.skill(skill()) }}
+              {{ f.skill(skill(), store.state()) }}
               @if (m.by) {
                 · {{ m.by }}
               }
@@ -202,7 +202,7 @@ const ENDED = 0;
   `,
 })
 export class WatchScreen {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   private readonly actions = inject(StudyActions);
   private readonly session = inject(StudySession);
   private readonly sanitizer = inject(DomSanitizer);

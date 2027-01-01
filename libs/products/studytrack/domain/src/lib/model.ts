@@ -5,12 +5,11 @@ import {
   type Phase,
   PHASES,
   type Skill,
-  SKILLS,
   STUDY_ORDER,
 } from './plan.data';
 import type { LogEntry, TrackState } from './state';
 import { type Targets, targetsOf } from './targets';
-import { planSkills } from './tracks';
+import { allSkills, phaseOf, planSkills, skillOf, trackOf } from './tracks';
 
 /** How far ahead an end date is looked for: ten years. */
 const HORIZON_DAYS = 3660;
@@ -29,10 +28,11 @@ export interface Fill {
 }
 
 /**
- * Lays each skill's remaining hours onto the days from `today`, in study
- * order (STUDY_ORDER), at `capacity` hours a day. `usedToday` is already logged today.
+ * Lays each skill's remaining hours onto the days from `today`, in the order
+ * of `skills`, at `capacity` hours a day. `usedToday` is already logged today.
  */
 export function fill(
+  skills: readonly Skill[],
   remaining: Readonly<Record<number, number>>,
   capacity: (day: number) => number,
   today: number,
@@ -41,7 +41,7 @@ export function fill(
   const alloc: Record<number, Slot[]> = {};
   const end: Record<number, number> = {};
   const queue: [number, number][] = [];
-  for (const s of STUDY_ORDER) {
+  for (const s of skills) {
     if ((remaining[s.n] ?? 0) > 1e-9) queue.push([s.n, remaining[s.n]]);
   }
   let i = 0;
@@ -135,7 +135,9 @@ export interface TrackModel {
 
 export function estimateOf(state: TrackState, n: number): number {
   const value = state.est[n];
-  return typeof value === 'number' && value >= 0 ? value : SKILLS[n - 1].hours;
+  return typeof value === 'number' && value >= 0
+    ? value
+    : skillOf(state, n).hours;
 }
 
 /** Hours planned from the day `from` up to, not including, `to`. */
@@ -180,7 +182,7 @@ export function trackModel(state: TrackState, today: number): TrackModel {
   let totalEstimate = 0;
   let earned = 0;
   let remainingTotal = 0;
-  for (const s of SKILLS) {
+  for (const s of allSkills(state)) {
     const e = estimateOf(state, s.n);
     const l = logged[s.n] ?? 0;
     estimate[s.n] = e;
@@ -201,7 +203,7 @@ export function trackModel(state: TrackState, today: number): TrackModel {
     remainingTotal += remaining[s.n];
   }
 
-  const plan = fill(remaining, capacity, today, loggedToday);
+  const plan = fill(skills, remaining, capacity, today, loggedToday);
   // The plan's weeks aren't alike, so the pace is read as a share of them:
   // 8 hours done of 10 planned is 8 in 10 of every week to come. Above the
   // plan it goes as far as the hours really done, no further.
@@ -216,7 +218,9 @@ export function trackModel(state: TrackState, today: number): TrackModel {
     if (share <= 1) return hours * share;
     return Math.max(hours, Math.min(hours * share, (pace * 7) / studyDays));
   };
-  const atPace = paceReady ? fill(remaining, paced, today, loggedToday) : null;
+  const atPace = paceReady
+    ? fill(skills, remaining, paced, today, loggedToday)
+    : null;
   const usesPace = state.set.mode === 'plan' ? false : paceReady;
   // Every skill finished: the end is that day, no longer a forecast.
   const finishedOn =
@@ -362,12 +366,12 @@ export function span(days: number): string {
 
 /** The first skill with hours left, or null when every one is done. */
 export function currentSkill(model: TrackModel): number | null {
-  return STUDY_ORDER.find((s) => model.remaining[s.n] > 0)?.n ?? null;
+  return model.skills.find((s) => model.remaining[s.n] > 0)?.n ?? null;
 }
 
 /** The skill a form starts on: the one to study now, or the plan's first. */
 export function startSkill(model: TrackModel): number {
-  return currentSkill(model) ?? STUDY_ORDER[0].n;
+  return currentSkill(model) ?? (model.skills[0] ?? STUDY_ORDER[0]).n;
 }
 
 /** The day each skill still ahead gets its first planned hours. */
@@ -384,23 +388,51 @@ export function firstDays(model: TrackModel): Record<number, number> {
 
 /** A check of a phase's gate, with the tick kept for it. */
 export interface PhaseCheck extends GateCheck {
-  /** What its tick is kept by: `phase-index`. */
+  /** What its tick is kept by: the phase it was written for, and its index. */
   readonly id: string;
   readonly done: boolean;
+  /** Its skill is parked; shown because it was ticked. */
+  readonly parked: boolean;
 }
 
 /**
- * The checks of a phase's gate. One the plan no longer asks for comes last,
- * and only when the learner had ticked it.
+ * The checks of a phase's gate: those of the skills in it, wherever the plan
+ * first had them, and the phase's own. One that isn't asked for, because the
+ * plan dropped it or its skill is parked, comes last, and only when the
+ * learner had ticked it.
  */
-export function gateChecks(state: TrackState, phase: Phase): PhaseCheck[] {
-  return phase.checks
-    .map((check, i) => {
-      const id = `${phase.n}-${i}`;
-      return { ...check, id, done: !!state.gc[id] };
-    })
-    .filter((check) => !check.retired || check.done)
-    .sort((a, b) => Number(!!a.retired) - Number(!!b.retired));
+export function gateChecks(
+  state: TrackState,
+  phase: Pick<Phase, 'n'>,
+): PhaseCheck[] {
+  const asked = (check: PhaseCheck) => !check.retired && !check.parked;
+  return PHASES.flatMap((written) =>
+    written.checks.map((check, i) => {
+      const id = `${written.n}-${i}`;
+      const { skill } = check;
+      return {
+        at: skill === undefined ? written.n : phaseOf(state, skill).n,
+        check: {
+          ...check,
+          id,
+          done: !!state.gc[id],
+          parked: skill !== undefined && trackOf(state, skill) === 'parked',
+        },
+      };
+    }),
+  )
+    .filter(({ at, check }) => at === phase.n && (asked(check) || check.done))
+    .map(({ check }) => check)
+    .sort((a, b) => Number(!asked(a)) - Number(!asked(b)));
+}
+
+/** A gate's checks still asked for, and how many are ticked. */
+export function gateCount(
+  state: TrackState,
+  phase: Pick<Phase, 'n'>,
+): { done: number; total: number } {
+  const asked = gateChecks(state, phase).filter((c) => !c.retired && !c.parked);
+  return { done: asked.filter((c) => c.done).length, total: asked.length };
 }
 
 /** Plan hours done in a phase, and its total. */

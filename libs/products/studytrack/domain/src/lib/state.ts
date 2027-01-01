@@ -6,9 +6,11 @@ import {
   type ApplicationStatus,
   CHANNELS,
   type Channel,
+  isOwnSkill,
+  isSkillNumber,
+  type PhaseNumber,
   PHASES,
   PLAN_VERSION,
-  SKILLS,
 } from './plan.data';
 
 /** Which pace sets the end date. */
@@ -151,7 +153,34 @@ export interface Replan {
   p: number[];
   /** The plan they were counted for (PLAN_VERSION); left out before 2. */
   v?: number;
+  /**
+   * The plan's own dates with a gate or more put on another day by hand
+   * (ADR-0075): nothing was counted again, so `d` is the plan's first day.
+   */
+  hand?: true;
 }
+
+/** Where a skill is studied (ADR-0075). */
+export interface Place {
+  f: PhaseNumber;
+  /**
+   * Its rank in the phase, lowest first. Not a position: a skill put between
+   * two others takes a number between theirs, so that only its own record
+   * changes, and two devices can move two skills at once.
+   */
+  o: number;
+}
+
+/** A skill the learner added (ADR-0075). */
+export interface OwnSkill {
+  name: string;
+  h: number;
+}
+
+/** The longest name a skill of their own may have. */
+export const OWN_NAME_MAX = 60;
+/** The most hours a skill may take. */
+export const SKILL_HOURS_MAX = 400;
 
 /**
  * Everything the learner has entered. The shape is the single-page
@@ -178,6 +207,10 @@ export interface TrackState {
   can: Record<string, string>;
   /** By skill: 1 when the learner parked it, 0 when they brought it back. */
   park: Record<string, 0 | 1>;
+  /** By skill: where the learner put it, when that isn't the plan's place. */
+  pos: Record<string, Place>;
+  /** Their own skills, by number (from OWN_FIRST). */
+  own: Record<string, OwnSkill>;
   /** Weekly habits by week number. */
   hab: Record<string, Partial<Record<Habit, boolean>>>;
   apps: Application[];
@@ -224,9 +257,10 @@ export interface TrackState {
 
 /**
  * Raised when the tracker holds something the version before it would drop:
- * 3 brought the follow-up of applications (ADR-0063).
+ * 3 brought the follow-up of applications (ADR-0063), 4 the plan the
+ * learner can change (ADR-0075).
  */
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 export function defaultSettings(): Settings {
   return { wh: 25, days: [1, 1, 1, 1, 1, 0, 0], ov: {}, mode: 'auto', refm: 1 };
@@ -244,6 +278,8 @@ export function blankState(): TrackState {
     gc: {},
     can: {},
     park: {},
+    pos: {},
+    own: {},
     hab: {},
     apps: [],
     jobs: {},
@@ -284,11 +320,6 @@ type Loose = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Loose =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isSkill = (value: unknown): boolean =>
-  Number.isInteger(value) &&
-  Number(value) >= 1 &&
-  Number(value) <= SKILLS.length;
 
 const isId = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 64;
@@ -351,7 +382,8 @@ export function normalizeLog(value: unknown): LogEntry | null {
   if (!isObject(value)) return null;
   const h = Number(value['h']);
   const s = Number(value['s']);
-  if (!isId(value['id']) || !isIsoDay(value['d']) || !isSkill(s)) return null;
+  if (!isId(value['id']) || !isIsoDay(value['d']) || !isSkillNumber(s))
+    return null;
   if (!(h > 0 && h <= 24)) return null;
   const log: LogEntry = {
     id: value['id'],
@@ -436,7 +468,7 @@ export function normalizeMyMaterial(value: unknown): MyMaterial | null {
   if (!isObject(value) || !isId(value['id'])) return null;
   const t = text(value['t'], 140).trim();
   const s = Number(value['s']);
-  if (!t || !isSafeUrl(value['u']) || !isSkill(s)) return null;
+  if (!t || !isSafeUrl(value['u']) || !isSkillNumber(s)) return null;
   const k = value['k'];
   return {
     id: value['id'],
@@ -448,6 +480,22 @@ export function normalizeMyMaterial(value: unknown): MyMaterial | null {
         ? (k as MaterialType)
         : 'docs',
   };
+}
+
+/** A skill's place; the rank only has to be a number worth sorting by. */
+function normalizePlace(value: unknown): Place | undefined {
+  if (!isObject(value)) return undefined;
+  const { f, o } = value;
+  if (!PHASES.some((phase) => phase.n === f)) return undefined;
+  return inRange(o, -1e7, 1e7) ? { f: f as PhaseNumber, o } : undefined;
+}
+
+/** A skill they added; undefined without a name or its hours. */
+function normalizeOwnSkill(value: unknown): OwnSkill | undefined {
+  if (!isObject(value)) return undefined;
+  const name = text(value['name'], OWN_NAME_MAX).trim();
+  const { h } = value;
+  return name && inRange(h, 0, SKILL_HOURS_MAX) ? { name, h } : undefined;
 }
 
 /** Moved dates that make sense: in order, with hours that only grow. */
@@ -471,6 +519,7 @@ export function normalizeReplan(value: unknown): Replan | null {
   if (days[days.length - 1] <= d) return null;
   const replan: Replan = { d, h, g: days, p: hours };
   if (inRange(value['v'], 2, 99)) replan.v = value['v'];
+  if (value['hand'] === true) replan.hand = true;
   return replan;
 }
 
@@ -498,10 +547,12 @@ export function normalizeState(value: unknown): TrackState {
   if (!isObject(value)) return state;
   state.set = normalizeSettings(value['set']);
   state.est = mapOf(value['est'], (entry, key) =>
-    isSkill(Number(key)) && inRange(entry, 0, 400) ? entry : undefined,
+    isSkillNumber(Number(key)) && inRange(entry, 0, SKILL_HOURS_MAX)
+      ? entry
+      : undefined,
   );
   state.done = mapOf(value['done'], (entry, key) =>
-    isSkill(Number(key)) ? dayValue(entry) : undefined,
+    isSkillNumber(Number(key)) ? dayValue(entry) : undefined,
   );
   state.logs = listOf(value['logs'], normalizeLog);
   state.tasks = mapOf(value['tasks'], (entry, key) => {
@@ -516,12 +567,20 @@ export function normalizeState(value: unknown): TrackState {
     /^[1-4]-\d$/.test(key) ? dayValue(entry) : undefined,
   );
   state.can = mapOf(value['can'], (entry, key) =>
-    /^\d{1,2}-\d{1,2}$/.test(key) && isSkill(Number(key.split('-')[0]))
+    /^\d{1,2}-\d{1,2}$/.test(key) && isSkillNumber(Number(key.split('-')[0]))
       ? dayValue(entry)
       : undefined,
   );
   state.park = mapOf(value['park'], (entry, key) =>
-    isSkill(Number(key)) && (entry === 0 || entry === 1) ? entry : undefined,
+    isSkillNumber(Number(key)) && (entry === 0 || entry === 1)
+      ? entry
+      : undefined,
+  );
+  state.pos = mapOf(value['pos'], (entry, key) =>
+    isSkillNumber(Number(key)) ? normalizePlace(entry) : undefined,
+  );
+  state.own = mapOf(value['own'], (entry, key) =>
+    isOwnSkill(Number(key)) ? normalizeOwnSkill(entry) : undefined,
   );
   state.hab = mapOf(value['hab'], (entry, key) => {
     if (!/^\d{1,3}$/.test(key) || !isObject(entry)) return undefined;

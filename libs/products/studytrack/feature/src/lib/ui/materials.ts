@@ -319,7 +319,7 @@ export class MaterialRow {
     <div class="head">
       @if (named()) {
         <span class="st-dot" [class]="line()"></span>
-        <b>{{ f.skill(b.skill) }}</b>
+        <b>{{ f.skill(b.skill, store.state()) }}</b>
       }
       @if (meta()) {
         <span class="st-small st-muted st-num">{{ meta() }}</span>
@@ -330,7 +330,7 @@ export class MaterialRow {
       @if (inStudyLm()) {
         <a class="st-link st-small studylm" [routerLink]="['/studylm', b.skill]"
           >Study in StudyLM<span class="ah-visually-hidden">
-            for {{ f.skill(b.skill) }}</span
+            for {{ f.skill(b.skill, store.state()) }}</span
           ></a
         >
       }
@@ -344,7 +344,7 @@ export class MaterialRow {
           <span class="st-tag">Book</span>
           <b class="again-title">Fluent Python</b>
           <p class="st-small st-muted lead">
-            Chapters for #{{ b.skill }}, in this order:
+            Chapters for {{ f.tag(b.skill, store.state()) }}, in this order:
           </p>
           <st-chapters [skill]="b.skill" />
         </div>
@@ -371,7 +371,7 @@ export class MaterialRow {
         @if (b.hidden) {
           @if (inLearn()) {
             <button class="st-link" type="button" (click)="more.emit(b.skill)">
-              {{ b.hidden }} more for #{{ b.skill }}
+              {{ b.hidden }} more for {{ f.tag(b.skill, store.state()) }}
             </button>
           } @else {
             <a
@@ -379,7 +379,7 @@ export class MaterialRow {
               routerLink="/learn"
               [queryParams]="{ skill: b.skill }"
               fragment="skill"
-              >{{ b.hidden }} more for #{{ b.skill }}</a
+              >{{ b.hidden }} more for {{ f.tag(b.skill, store.state()) }}</a
             >
           }
         }
@@ -449,7 +449,7 @@ export class MaterialRow {
 })
 export class SkillMaterialsBlock {
   protected readonly f = F;
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   private readonly links = inject(StudyLmLinks);
   readonly block = input.required<SkillMaterials>();
   /** Hours beside the name: this week's, this month's. */

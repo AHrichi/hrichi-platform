@@ -3,6 +3,7 @@ import {
   formatDayYear,
   formatMonth,
   formatWeekday,
+  isOwnSkill,
   JOB_HOURS,
   oneDecimal,
   parseDay,
@@ -10,8 +11,10 @@ import {
   planWeek,
   plural,
   searching,
+  type PlanShape,
   shortName,
-  skill,
+  skillLabel,
+  skillTag,
   trackOf,
   type TrackState,
   weekOf,
@@ -55,12 +58,15 @@ export const F = {
   plural,
   pct: (value: number) => `${Math.round(value * 100)}%`,
   /** `#3 SQL and PostgreSQL` */
-  skill: (n: number) => `#${n} ${skill(n).name}`,
+  skill: (n: number, state: PlanShape) => skillLabel(state, n),
   /** `#3 SQL`, as the map calls it. */
-  short: (n: number) => `#${n} ${shortName(n)}`,
+  short: (n: number, state: PlanShape) =>
+    isOwnSkill(n) ? shortName(state, n) : `#${n} ${shortName(state, n)}`,
+  /** `#3`; a skill of the learner's own goes by its name. */
+  tag: (n: number, state: PlanShape) => skillTag(state, n),
   /** The class of a skill's line: its phase (`st-p2`), weekly or parked. */
-  line: (n: number, state: Pick<TrackState, 'park'>) => {
+  line: (n: number, state: PlanShape) => {
     const track = trackOf(state, n);
-    return track === 'plan' ? `st-p${phaseOf(n).n}` : `st-${track}`;
+    return track === 'plan' ? `st-p${phaseOf(state, n).n}` : `st-${track}`;
   },
 } as const;
