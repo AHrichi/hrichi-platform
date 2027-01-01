@@ -45,7 +45,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-editable-plan`, from `main`: changing the plan in the app ([ADR-0075](../adr/0075-study-track-editable-plan.md)). Open as a draft; the owner decides when it is merged.
+**Working branch:** `feat/studytrack-editable-plan`, from `main`: changing the plan in the app ([ADR-0075](../adr/0075-study-track-editable-plan.md)). Open as [PR #178](https://github.com/AHrichi/hrichi-platform/pull/178) (2027-01-01), set to merge when its checks pass, as the owner asked.
 
 **Before it:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. Open as [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (2026-12-25); the owner decides when it is merged. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
 
@@ -619,7 +619,7 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 ## 6. Next step
 
-0. **Changing the plan in the app (ADR-0075)** is on its branch. Next: look at the forms on a phone and a laptop, and merge it when CI passes, if the owner says so. Then update every device (open the app, press Reload) before changing the plan on any: one on the version before doesn't show the changes until it updates.
+0. **Changing the plan in the app (ADR-0075)** is on its branch. [PR #178](https://github.com/AHrichi/hrichi-platform/pull/178) merges when its checks pass. Next: look at the forms on the live site, on a phone and a laptop, with a made-up tracker. Then update every device (open the app, press Reload) before changing the plan on any: one on the version before doesn't show the changes until it updates.
 
    **Reading the CV and the letter in the app** is in [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (§0). Next: merge it when CI passes, if the owner says so; then check it on the live site with a made-up tracker.
 
