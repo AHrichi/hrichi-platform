@@ -3,7 +3,9 @@ import {
   Component,
   computed,
   DestroyRef,
+  DOCUMENT,
   inject,
+  Injector,
   signal,
 } from '@angular/core';
 import {
@@ -35,6 +37,7 @@ import { RouterLink } from '@angular/router';
 import { AhButton, AhModal, AhSegmentedControl } from '@ah/ui';
 import { MaterialViews } from '../library/material-views';
 import { GateDialog } from '../plan/gate-dialog';
+import { keepFocus } from '../plan/keep-focus';
 import { PlanEditor } from '../state/plan-editor';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
@@ -207,6 +210,8 @@ export class PlanScreen {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
   protected readonly editor = inject(PlanEditor);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   protected readonly views = inject(MaterialViews);
   protected readonly f = F;
   protected readonly dayNames = DAY_NAMES;
@@ -345,6 +350,7 @@ export class PlanScreen {
   protected restorePlan(): void {
     this.actions.restorePlan();
     this.restoring.set(false);
+    keepFocus(this.document, this.injector);
   }
 
   protected setEstimate(skill: number, event: Event): void {

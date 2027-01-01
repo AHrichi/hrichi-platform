@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   inject,
+  Injector,
   linkedSignal,
   untracked,
 } from '@angular/core';
@@ -38,6 +40,7 @@ import { AhButton, AhModal } from '@ah/ui';
 import { PlanEditor } from '../state/plan-editor';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
+import { keepFocus } from './keep-focus';
 
 /** What a new skill starts with: small, and where it delays no gate. */
 const NEW_HOURS = 10;
@@ -168,6 +171,7 @@ const NEW_PHASE: PhaseNumber = 4;
   styles: `
     .form {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-3);
     }
 
@@ -210,6 +214,8 @@ const NEW_PHASE: PhaseNumber = 4;
 export class SkillDialog {
   private readonly store = inject(StudyStore);
   private readonly actions = inject(StudyActions);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   protected readonly editor = inject(PlanEditor);
   protected readonly phases = PHASES;
   protected readonly nameMax = OWN_NAME_MAX;
@@ -382,13 +388,18 @@ export class SkillDialog {
     }
     if (n === null) this.actions.addSkill(this.edit());
     else this.actions.changeSkill(n, this.edit());
-    this.editor.close();
+    this.leave();
   }
 
   protected remove(): void {
     const n = this.skill();
     if (n !== null) this.actions.removeSkill(n);
+    this.leave();
+  }
+
+  private leave(): void {
     this.editor.close();
+    keepFocus(this.document, this.injector);
   }
 
   protected value(event: Event): string {

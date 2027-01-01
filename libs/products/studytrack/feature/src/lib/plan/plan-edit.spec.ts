@@ -62,6 +62,8 @@ describe('changing the plan in the app', () => {
     await press(/^Move it/);
 
     expect(dialog(screen)).toBeNull();
+    // Its button went with it: the keyboard goes on from the view.
+    expect(document.activeElement?.id).toBe('st-main');
     expect(order(screen, 3)).toEqual([1, 16, 35]);
     expect(order(screen, 4)).toEqual([39, 7, 19, 20, 21, 17]);
     expect(toast(screen)).toContain('#21 moved to phase 4');
