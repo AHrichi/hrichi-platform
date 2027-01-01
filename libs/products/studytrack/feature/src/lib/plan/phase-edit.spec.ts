@@ -146,7 +146,7 @@ describe('changing the phases in the app (ADR-0076)', () => {
 
     await screen.press(/^Change phase 3/);
     await fill(screen, /^Name/, 'AI first');
-    await screen.press(/^Take out: Sketch a system design/);
+    await screen.press(/^Take out Sketch a system design/);
     await screen.press(/^Save/, dialog(screen));
     expect(toast(screen)).toContain('Phase 3 changed');
     expect(text(card(screen, 'Phase 3 · AI first'))).not.toContain(
@@ -160,7 +160,7 @@ describe('changing the phases in the app (ADR-0076)', () => {
     });
 
     await screen.press(/^Change phase 3/);
-    await screen.press(/^Put back: Sketch a system design/);
+    await screen.press(/^Put back Sketch a system design/);
     await fill(screen, /^When in the plan/, '4');
     await screen.press(/^Save/, dialog(screen));
     expect(toast(screen)).toContain('Phase 4 changed');

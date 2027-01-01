@@ -74,7 +74,7 @@ for (const [name, width, scheme] of [
       .click();
     await dialog.getByLabel('Name').fill('AI quality');
     await dialog
-      .getByRole('button', { name: /^Take out: Sketch a system design/ })
+      .getByRole('button', { name: /^Take out Sketch a system design/ })
       .click();
     await axe(page, 'the form to change a phase');
     await dialog.getByRole('button', { name: 'Save' }).click();

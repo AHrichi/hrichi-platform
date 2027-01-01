@@ -175,7 +175,7 @@ export type PhaseEditing = PhaseId | 'new';
                       (click)="toggleCheck(c.id)"
                     >
                       {{ c.out ? 'Put back' : 'Take out'
-                      }}<span class="ah-visually-hidden">: {{ c.text }}</span>
+                      }}<span class="ah-visually-hidden"> {{ c.text }}</span>
                     </button>
                   </li>
                 }
