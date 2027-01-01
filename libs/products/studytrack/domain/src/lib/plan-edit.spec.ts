@@ -427,7 +427,7 @@ describe('the changed plan elsewhere', () => {
 });
 
 /**
- * A tracker as the version before this one (DATA_VERSION 3) saved it, made
+ * A tracker as the version before ADR-0075 (DATA_VERSION 3) saved it, made
  * with that version: every way it had to change the plan, and dates
  * recalculated in it.
  */
@@ -503,6 +503,9 @@ describe('a tracker saved before the plan could be changed', () => {
       ...SAVED_BY_3,
       pos: {},
       own: {},
+      ph: {},
+      ck: {},
+      off: {},
       ver: DATA_VERSION,
     });
   });

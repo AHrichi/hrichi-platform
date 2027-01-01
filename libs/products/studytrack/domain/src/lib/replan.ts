@@ -1,10 +1,11 @@
-import { isoDay, parseDay, PLAN_START, weekEnd } from './dates';
+import { parseDay, PLAN_START, weekEnd } from './dates';
 import { JOB_WEEK, planWeek } from './hours';
 import { estimateOf, type TrackModel, trackModel } from './model';
 import { isOwnSkill, PLAN_VERSION, skill, SKILLS } from './plan.data';
+import { phasesOf } from './phases';
 import type { Replan, TrackState } from './state';
-import { dueHours } from './targets';
-import { placeOf, planSkills, skillOf, trackOf } from './tracks';
+import { dueHours, type GateDue, gatesDue, keptDates } from './targets';
+import { phaseOf, planSkills, skillOf, trackOf } from './tracks';
 
 /** The hours a week the settings take. */
 export const HOURS_MIN = 1;
@@ -35,32 +36,40 @@ function datesFrom(state: TrackState, model: TrackModel): Replan | null {
   const h = round(Math.max(0, model.earned - today));
   // A phase with hours left gets the Sunday of the week it finishes in, as
   // the plan's own gates did.
+  const phases = phasesOf(state);
+  const turn = new Map(phases.map((p) => [p.n, p.at]));
   const sundays = model.planGates.map((day, i) =>
     day !== null &&
-    model.skills.some((s) => s.phase === i + 1 && model.remaining[s.n] > 0)
+    model.skills.some(
+      (s) => s.phase === phases[i].n && model.remaining[s.n] > 0,
+    )
       ? weekEnd(day)
       : null,
   );
-  const g: string[] = [];
-  const p: number[] = [];
+  const gates: GateDue[] = [];
   let latest = -Infinity;
   sundays.forEach((sunday, i) => {
-    const phase = i + 1;
+    const { n, at } = phases[i];
     const open = sunday !== null;
     // A finished one keeps the date it had, or takes the next one's when
     // that is sooner: finishing early never holds the next phase back.
     const next = sundays.slice(i + 1).find((day) => day !== null);
     const kept = Math.min(model.targets.gates[i], next ?? Infinity);
     latest = Math.max(latest, sunday ?? kept);
-    g.push(isoDay(latest));
     const due = model.skills.reduce(
-      (sum, s) => sum + (s.phase <= phase ? model.estimate[s.n] : earned(s.n)),
+      (sum, s) =>
+        sum +
+        ((turn.get(s.phase) ?? 0) <= at ? model.estimate[s.n] : earned(s.n)),
       0,
     );
     // A finished phase asks for nothing more.
-    p.push(open ? round(due) : (p[i - 1] ?? h));
+    gates.push({
+      n,
+      day: latest,
+      due: open ? round(due) : (gates[i - 1]?.due ?? h),
+    });
   });
-  return { d: model.todayIso, h, g, p, v: PLAN_VERSION };
+  return { d: model.todayIso, h, ...keptDates(gates), v: PLAN_VERSION };
 }
 
 /**
@@ -78,16 +87,20 @@ export function replanAt(
   return datesFrom(next, trackModel(next, today));
 }
 
+/** The days of the gates in dates just counted, in the phases' order. */
+export function replanDays(state: TrackState, re: Replan): number[] {
+  return gatesDue({ ...state, re }).map((gate) => gate.day);
+}
+
 /** The fewest whole hours a week that end by `end`, or null. */
 export function hoursToEndBy(
   state: TrackState,
   today: number,
   end: number,
 ): number | null {
-  const last = isoDay(end);
   const fits = (wh: number) => {
     const replan = replanAt(state, today, wh);
-    return replan !== null && replan.g[3] <= last;
+    return replan !== null && (replanDays(state, replan).at(-1) ?? 0) <= end;
   };
   if (!fits(HOURS_MAX)) return null;
   let low = HOURS_MIN;
@@ -101,16 +114,16 @@ export function hoursToEndBy(
 }
 
 /**
- * What a skill has in the dates of `re`: hours due once its phase ends, and
- * before that only what was done when the dates were moved.
+ * What a skill has in the dates of `re`: hours due once its phase (the `at`th)
+ * ends, and before that only what was done when the dates were moved.
  */
 function shareOf(
   state: TrackState,
   re: Replan,
   n: number,
   estimate: number,
-): { h: number; p: number[] } {
-  if (trackOf(state, n) !== 'plan') return { h: 0, p: re.p.map(() => 0) };
+): { h: number; by: (at: number) => number } {
+  if (trackOf(state, n) !== 'plan') return { h: 0, by: () => 0 };
   const done = state.done[n];
   // The plan's own dates ask for no hours done before them.
   const before = re.hand
@@ -124,19 +137,16 @@ function shareOf(
             0,
           ),
         );
-  const { f: phase } = placeOf(state, n);
-  return {
-    h: before,
-    p: re.p.map((_, i) => (i + 1 >= phase ? estimate : before)),
-  };
+  const phase = phaseOf(state, n).at;
+  return { h: before, by: (at) => (at >= phase ? estimate : before) };
 }
 
 /**
  * `after` with the dates of `before` brought in step: dates the learner
  * moved stay on their days, and the hours due by each change with the skills
- * that came, went or changed phase. For a skill that was in them and stays,
- * a new estimate asks for no more by a gate (ADR-0058), unless the learner
- * added it or brought it back.
+ * that came, went or changed phase, and with the phases themselves. For a
+ * skill that was in them and stays, a new estimate asks for no more by a
+ * gate (ADR-0058), unless the learner added it or brought it back.
  */
 export function withDates(before: TrackState, after: TrackState): TrackState {
   const { re } = before;
@@ -145,7 +155,18 @@ export function withDates(before: TrackState, after: TrackState): TrackState {
     [...planSkills(before), ...planSkills(after)].map((s) => s.n),
   );
   let { h } = re;
-  const p = [...re.p];
+  const was = gatesDue(before);
+  const phases = phasesOf(after);
+  // A phase that wasn't there starts from the one before it: nothing is in
+  // it yet, so nothing more is due by its gate.
+  const from = phases.map((phase, i) =>
+    phases
+      .slice(0, i + 1)
+      .reverse()
+      .map(({ n }) => was.findIndex((gate) => gate.n === n))
+      .find((at) => at >= 0),
+  );
+  const p = from.map((at) => (at === undefined ? h : was[at].due));
   for (const n of numbers) {
     const kept =
       trackOf(before, n) === 'plan' &&
@@ -153,17 +174,35 @@ export function withDates(before: TrackState, after: TrackState): TrackState {
       skill(n).track === 'plan';
     const hours = (state: TrackState) =>
       re.hand ? dueHours(state, skillOf(state, n)) : estimateOf(state, n);
-    const was = shareOf(before, re, n, hours(before));
+    const old = shareOf(before, re, n, hours(before));
     const now = shareOf(after, re, n, hours(kept ? before : after));
-    h += now.h - was.h;
-    p.forEach((_, i) => (p[i] += now.p[i] - was.p[i]));
+    h += now.h - old.h;
+    from.forEach((at, i) => {
+      p[i] += now.by(i + 1) - (at === undefined ? old.h : old.by(at + 1));
+    });
   }
   let last = Math.max(0, round(h));
   const start = last;
   const due = p.map((hours) => (last = Math.max(last, round(hours))));
-  if (start === re.h && due.every((hours, i) => hours === re.p[i]))
-    return after;
-  return { ...after, re: { ...re, h: start, p: due } };
+  const same =
+    start === re.h &&
+    phases.length === was.length &&
+    phases.every(({ n }, i) => n === was[i].n && due[i] === was[i].due);
+  if (same) return after;
+  const days = gatesDue(after).map((gate) => gate.day);
+  const gates = phases.map(({ n }, i) => ({ n, day: days[i], due: due[i] }));
+  return { ...after, re: replanOn(re, start, gates) };
+}
+
+/** The dates of `re` with other gates, and the hours done before them. */
+export function replanOn(
+  re: Replan,
+  h: number,
+  gates: readonly GateDue[],
+): Replan {
+  const next: Replan = { ...re, h };
+  delete next.x;
+  return { ...next, ...keptDates(gates) };
 }
 
 /** The tracker with a skill parked, or brought back to where it was. */

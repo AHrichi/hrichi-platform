@@ -36,7 +36,6 @@ import {
   plural,
   parseBackup,
   phaseOf,
-  parseDay,
   QUESTION_MAX,
   RECALL_MAX,
   rateCard,
@@ -48,7 +47,15 @@ import {
   guideOf,
   oneDecimal,
   ownNumber,
-  type PhaseNumber,
+  type PhaseEdit,
+  type PhaseId,
+  phasesOf,
+  ownPhaseNumber,
+  withCheck,
+  withoutPhase,
+  withPhase,
+  withPlanDates,
+  replanDays,
   type SkillEdit,
   skillTag,
   setJobTrack,
@@ -325,8 +332,7 @@ export class StudyActions {
 
   setGateCheck(id: string, done: boolean): void {
     this.store.commit((s) => {
-      if (done) s.gc[id] = this.today();
-      else delete s.gc[id];
+      Object.assign(s, withCheck(s, id, done ? this.today() : null));
     });
   }
 
@@ -421,14 +427,16 @@ export class StudyActions {
    */
   changeSkill(skill: number, edit: SkillEdit): void {
     const before = this.store.state();
-    if (!changedParts(before, withSkill(before, skill, edit)).length) return;
+    const after = withSkill(before, skill, edit);
+    if (!changedParts(before, after).length) return;
     const tag = this.tag(skill);
+    const { at } = phaseOf(after, skill);
     const said =
       trackOf(before, skill) === 'parked'
-        ? `${tag} is back, in phase ${edit.phase}`
+        ? `${tag} is back, in phase ${at}`
         : phaseOf(before, skill).n === edit.phase
           ? `${tag} changed`
-          : `${tag} moved to phase ${edit.phase}`;
+          : `${tag} moved to phase ${at}`;
     this.store.commit(
       (s) => {
         Object.assign(s, withSkill(s, skill, edit));
@@ -441,11 +449,12 @@ export class StudyActions {
   /** Adds a skill of the learner's own to a phase. */
   addSkill(edit: SkillEdit & { readonly name: string }): void {
     const n = ownNumber(this.store.state());
+    const { at } = phaseOf(withOwnSkill(this.store.state(), n, edit), n);
     this.store.commit(
       (s) => {
         Object.assign(s, withOwnSkill(s, n, edit));
       },
-      `${edit.name} added to phase ${edit.phase}`,
+      `${edit.name} added to phase ${at}`,
       true,
     );
   }
@@ -466,14 +475,58 @@ export class StudyActions {
   }
 
   /** Puts the gates on these days, after one was moved by hand. */
-  setGates(phase: PhaseNumber, days: readonly number[]): void {
+  setGates(at: number, days: readonly number[]): void {
     this.store.commit(
       (s) => {
         Object.assign(s, withGates(s, days));
       },
-      `Gate ${phase} is on ${formatDayYear(days[phase - 1])} now`,
+      `Gate ${at} is on ${formatDayYear(days[at - 1])} now`,
       true,
     );
+  }
+
+  // Its phases (ADR-0076)
+
+  /**
+   * Saves a phase: one of the plan's, one of theirs, or a new one for null.
+   * False when its gate can't be on that day. Saved as it was, it changes
+   * and says nothing.
+   */
+  savePhase(phase: PhaseId | null, edit: PhaseEdit): boolean {
+    const before = this.store.state();
+    const n = phase ?? ownPhaseNumber(before);
+    const after = withPhase(before, n, edit, this.store.today());
+    if (!after) return false;
+    if (!changedParts(before, after).length) return true;
+    const at = phasesOf(after).find((p) => p.n === n)?.at;
+    this.store.commit(
+      (s) => {
+        Object.assign(s, after);
+      },
+      phase === null
+        ? `Phase ${at}, ${edit.name}, added`
+        : `Phase ${at} changed`,
+      true,
+    );
+    return true;
+  }
+
+  /** Removes a phase; its skills and its checks go to another. */
+  removePhase(phase: PhaseId, into: PhaseId): void {
+    const { name } = this.phase(phase);
+    const to = this.phase(into).name;
+    this.store.commit(
+      (s) => {
+        Object.assign(s, withoutPhase(s, phase, into));
+      },
+      `${name} removed · its skills are in ${to}`,
+      true,
+    );
+  }
+
+  private phase(n: PhaseId) {
+    const phases = phasesOf(this.store.state());
+    return phases.find((p) => p.n === n) ?? phases[0];
   }
 
   /** The plan as it was built; everything studied stays. */
@@ -585,12 +638,13 @@ export class StudyActions {
   recalculate(hours: number | null): boolean {
     const replan = replanAt(this.store.state(), this.store.today(), hours);
     if (!replan) return false;
+    const days = replanDays(this.store.state(), replan);
     this.store.commit(
       (s) => {
         s.set = withHours(s, hours).set;
         s.re = replan;
       },
-      `New dates from today: Gate 4 is on ${formatDayYear(parseDay(replan.g[3]))}`,
+      `New dates from today: Gate ${days.length} is on ${formatDayYear(days[days.length - 1])}`,
       true,
     );
     return true;
@@ -600,7 +654,7 @@ export class StudyActions {
   restoreDates(): void {
     this.store.commit(
       (s) => {
-        s.re = null;
+        Object.assign(s, withPlanDates(s));
       },
       "Back to the plan's own dates",
       true,
@@ -771,8 +825,9 @@ export class StudyActions {
    */
   gotJob(): void {
     const next = withJob(this.store.state(), this.store.today());
-    const end = next.re
-      ? `, and Gate 4 moves to ${formatDayYear(parseDay(next.re.g[3]))}`
+    const days = next.re ? replanDays(next, next.re) : [];
+    const end = days.length
+      ? `, and Gate ${days.length} moves to ${formatDayYear(days[days.length - 1])}`
       : '';
     this.store.commit(
       (s) => {

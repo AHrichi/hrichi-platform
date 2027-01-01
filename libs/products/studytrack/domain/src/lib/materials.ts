@@ -6,7 +6,7 @@ import {
   MATERIALS,
   OPTIONAL_MATERIALS,
 } from './materials.data';
-import type { PhaseNumber } from './plan.data';
+import type { PhaseId } from './plan.data';
 import type { MyMaterial, TrackState } from './state';
 import { planSkills, type PlanShape, trackOf } from './tracks';
 
@@ -70,7 +70,7 @@ export function materialSkill(
  */
 export function mainMaterials(
   state: PlanShape,
-  phase: PhaseNumber,
+  phase: PhaseId,
 ): readonly Material[] {
   const plan = planSkills(state);
   return [...MAIN_MATERIALS].flatMap((id) => {

@@ -50,7 +50,7 @@
         } @else {
           @let g = gateOf(id);
           <h3 #detail tabindex="-1">
-            Gate {{ g.phase.n }}, {{ g.phase.name }}
+            Gate {{ g.phase.at }}, {{ g.phase.name }}
           </h3>
           <p class="gate">
             <span class="st-chip" [class]="'st-' + g.standing.tone">{{

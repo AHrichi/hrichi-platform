@@ -4,8 +4,9 @@
       <h2 class="st-title" id="plan-title">The plan</h2>
       <p class="st-sub">
         Move a skill, change its hours, park it or add one of your own, and
-        every date in the tracker moves with it. When you fall behind, park the
-        skills tagged "drop first"; the ones tagged "never drop" stay.
+        every date in the tracker moves with it. The phases are yours to change
+        too. When you fall behind, park the skills tagged "drop first"; the ones
+        tagged "never drop" stay.
       </p>
     </div>
     <div class="st-row">
@@ -18,6 +19,17 @@
       >
         Add a skill
       </button>
+      @if (canAddPhase()) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          aria-haspopup="dialog"
+          (click)="editingPhase.set('new')"
+        >
+          Add a phase
+        </button>
+      }
       <st-fold-all [cards]="cards()" />
     </div>
   </div>
@@ -26,8 +38,8 @@
     @for (p of phases(); track p.phase.n) {
       <st-fold-card
         class="phase"
-        [class]="'st-p' + p.phase.n"
-        [heading]="'Phase ' + p.phase.n + ' · ' + p.phase.name"
+        [class]="'st-p' + p.phase.tone"
+        [heading]="'Phase ' + p.phase.at + ' · ' + p.phase.name"
         [key]="p.key"
         [foldedByDefault]="p.folded"
         [summary]="p.summary"
@@ -47,7 +59,18 @@
             aria-haspopup="dialog"
             (click)="movingGate.set(p.phase.n)"
           >
-            Move Gate {{ p.phase.n }}
+            Move Gate {{ p.phase.at }}
+          </button>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            aria-haspopup="dialog"
+            (click)="editingPhase.set(p.phase.n)"
+          >
+            Change phase<span class="ah-visually-hidden">
+              {{ p.phase.at }}</span
+            >
           </button>
         </p>
         <div class="st-bar" aria-hidden="true">
@@ -153,11 +176,13 @@
               }
             </div>
           } @empty {
-            <p class="st-empty">No skill is in this phase now.</p>
+            <p class="st-empty">
+              No skill is in this phase now. "Move" on a skill brings it here.
+            </p>
           }
         </div>
         <div class="skill gate">
-          <b>Gate {{ p.phase.n }} checks</b>
+          <b>Gate {{ p.phase.at }} checks</b>
           <st-gate-checks [phase]="p.phase" />
         </div>
       </st-fold-card>
@@ -363,14 +388,18 @@
 @defer (when movingGate() !== null; prefetch on idle) {
   <st-gate-dialog [(phase)]="movingGate" />
 }
+@defer (when editingPhase() !== null; prefetch on idle) {
+  <st-phase-dialog [(editing)]="editingPhase" />
+}
 <ah-modal
   [(open)]="restoring"
   title="Back to the built-in plan?"
   closeLabel="Close, keep my plan"
 >
   <p>
-    Skills go back to their phases and turns, with the plan's own hours and gate
-    dates. The ones you added or brought back are parked.
+    The plan's own phases come back, with their skills, hours, checks and gate
+    dates. The phases and checks you added go, and the skills you added or
+    brought back are parked.
   </p>
   <p>Every hour, tick, card and finished skill stays.</p>
   <div modal-actions class="st-row">

@@ -1,41 +1,18 @@
 import { planSkills } from '@ah/products/studytrack/domain';
+import {
+  card,
+  dialog,
+  field,
+  fill,
+  type Screen,
+  toast,
+} from '../testing/open-form';
 import { openScreen, settle, text } from '../testing/open-screen';
 
 beforeEach(() => localStorage.clear());
 
-type Screen = Awaited<ReturnType<typeof openScreen>>;
-
-const dialog = ({ root }: Screen) =>
-  root.querySelector<HTMLDialogElement>('dialog[open]');
-
-/** A field of the open form, by its label. */
-function field(screen: Screen, label: RegExp) {
-  const found = Array.from(
-    dialog(screen)?.querySelectorAll('label') ?? [],
-  ).find((l) => label.test(text(l)));
-  const control = found?.querySelector<HTMLInputElement | HTMLSelectElement>(
-    'input, select',
-  );
-  if (!control) throw new Error(`no field ${label}`);
-  return control;
-}
-
-async function fill(screen: Screen, label: RegExp, value: string) {
-  const control = field(screen, label);
-  control.value = value;
-  control.dispatchEvent(new Event('input', { bubbles: true }));
-  control.dispatchEvent(new Event('change', { bubbles: true }));
-  await settle(screen.harness);
-}
-
 const order = ({ store }: Screen, phase: 1 | 2 | 3 | 4) =>
   planSkills(store.state(), phase).map((s) => s.n);
-const toast = ({ root }: Screen) => text(root.querySelector('.toast'));
-const card = ({ root }: Screen, heading: string) =>
-  Array.from(root.querySelectorAll('st-fold-card')).find((c) =>
-    text(c.querySelector('.fold')).startsWith(heading),
-  );
-
 describe('changing the plan in the app', () => {
   it('moves a skill to another phase, says what that does, and undoes', async () => {
     const screen = await openScreen('/plan');

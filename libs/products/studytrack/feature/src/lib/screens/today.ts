@@ -211,7 +211,7 @@ export class TodayScreen {
     if (cur === null) return `${when} · every skill is done`;
     const state = this.store.state();
     const phase = phaseOf(state, cur);
-    return `${when} · Phase ${phase.n}, ${phase.name} · now on ${F.skill(cur, state)}`;
+    return `${when} · Phase ${phase.at}, ${phase.name} · now on ${F.skill(cur, state)}`;
   });
 
   protected readonly capacity = computed(() =>

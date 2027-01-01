@@ -8,10 +8,15 @@
 // replaced. plan.spec.ts holds the numbers of the plan before this one.
 //
 // This is the plan as built. What the learner made of it (ADR-0075), a skill
-// moved, added or parked, is in the tracker: ask tracks.ts, not this file,
-// which phase a skill is in and what comes after it.
+// moved, added or parked, and of its phases (ADR-0076), is in the tracker:
+// ask tracks.ts and phases.ts, not this file, which phases there are, which
+// one a skill is in and what comes after it.
 
+/** The phases the plan was built with. */
 export type PhaseNumber = 1 | 2 | 3 | 4;
+
+/** What a phase's records are kept by: a PhaseNumber, or an own phase's. */
+export type PhaseId = number;
 
 /**
  * How a skill takes part in the plan:
@@ -29,7 +34,7 @@ export interface Skill {
    * Its phase. For a parked skill, the one it comes back in: the last, so
    * bringing one back never delays an earlier gate.
    */
-  readonly phase: PhaseNumber;
+  readonly phase: PhaseId;
   /**
    * The planned hours, before any estimate the learner sets. For a weekly
    * skill, its hours in a full week of the search.
@@ -171,6 +176,23 @@ export const OWN_LAST = 999_999;
 /** Whether a number can be a learner's own skill. */
 export function isOwnSkill(n: number): boolean {
   return Number.isInteger(n) && n >= OWN_FIRST && n <= OWN_LAST;
+}
+
+/**
+ * The numbers of the phases a learner adds (ADR-0076), drawn at random like
+ * their skills'.
+ */
+export const OWN_PHASE_FIRST = 10_000;
+export const OWN_PHASE_LAST = 99_999;
+
+/** Whether a number can be a learner's own phase. */
+export function isOwnPhase(n: number): boolean {
+  return Number.isInteger(n) && n >= OWN_PHASE_FIRST && n <= OWN_PHASE_LAST;
+}
+
+/** Whether a number can be a phase: the plan's or the learner's own. */
+export function isPhaseId(n: unknown): n is PhaseId {
+  return PHASES.some((phase) => phase.n === n) || isOwnPhase(n as number);
 }
 
 /** Whether a number can be a skill: the plan's or the learner's own. */

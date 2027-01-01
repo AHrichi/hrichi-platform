@@ -8,7 +8,9 @@ import {
   type Channel,
   isOwnSkill,
   isSkillNumber,
-  type PhaseNumber,
+  isOwnPhase,
+  isPhaseId,
+  type PhaseId,
   PHASES,
   PLAN_VERSION,
 } from './plan.data';
@@ -158,11 +160,46 @@ export interface Replan {
    * (ADR-0075): nothing was counted again, so `d` is the plan's first day.
    */
   hand?: true;
+  /**
+   * Every phase's gate and hours due, in order, once the phases aren't the
+   * four the plan was built with (ADR-0076). `g` and `p` then hold what is
+   * nearest to it in four, for a version that knows no others.
+   */
+  x?: PhaseDate[];
+}
+
+/** One phase's gate: its day, and the plan hours due by then. */
+export interface PhaseDate {
+  f: PhaseId;
+  g: string;
+  p: number;
+}
+
+/**
+ * A phase as the learner changed it, or one they added (ADR-0076). One of
+ * the plan's own keeps only what differs.
+ */
+export interface PhaseMark {
+  name?: string;
+  /** Its rank among the phases, like a skill's in its phase. */
+  o?: number;
+  /** The plan's phase was removed: what it held went to this one. */
+  x?: PhaseId;
+}
+
+/** A check the learner wrote for a phase's gate (ADR-0076). */
+export interface OwnCheck {
+  f: PhaseId;
+  t: string;
+  /** The day it was ticked. */
+  d?: string;
+  /** No longer asked for; kept because it was ticked. */
+  x?: true;
 }
 
 /** Where a skill is studied (ADR-0075). */
 export interface Place {
-  f: PhaseNumber;
+  f: PhaseId;
   /**
    * Its rank in the phase, lowest first. Not a position: a skill put between
    * two others takes a number between theirs, so that only its own record
@@ -179,6 +216,12 @@ export interface OwnSkill {
 
 /** The longest name a skill of their own may have. */
 export const OWN_NAME_MAX = 60;
+/** The longest name a phase may have. */
+export const PHASE_NAME_MAX = 40;
+/** The most phases a plan may have. */
+export const PHASES_MAX = 10;
+/** The longest check they may write. */
+export const CHECK_MAX = 200;
 /** The most hours a skill may take. */
 export const SKILL_HOURS_MAX = 400;
 
@@ -211,6 +254,12 @@ export interface TrackState {
   pos: Record<string, Place>;
   /** Their own skills, by number (from OWN_FIRST). */
   own: Record<string, OwnSkill>;
+  /** Phases they added or changed, by the phase's number (ADR-0076). */
+  ph: Record<string, PhaseMark>;
+  /** Gate checks they wrote, by id. */
+  ck: Record<string, OwnCheck>;
+  /** The plan's gate checks they don't want asked, by `phase-index`. */
+  off: Record<string, 1>;
   /** Weekly habits by week number. */
   hab: Record<string, Partial<Record<Habit, boolean>>>;
   apps: Application[];
@@ -258,9 +307,9 @@ export interface TrackState {
 /**
  * Raised when the tracker holds something the version before it would drop:
  * 3 brought the follow-up of applications (ADR-0063), 4 the plan the
- * learner can change (ADR-0075).
+ * learner can change (ADR-0075), 5 its phases (ADR-0076).
  */
-export const DATA_VERSION = 4;
+export const DATA_VERSION = 5;
 
 export function defaultSettings(): Settings {
   return { wh: 25, days: [1, 1, 1, 1, 1, 0, 0], ov: {}, mode: 'auto', refm: 1 };
@@ -280,6 +329,9 @@ export function blankState(): TrackState {
     park: {},
     pos: {},
     own: {},
+    ph: {},
+    ck: {},
+    off: {},
     hab: {},
     apps: [],
     jobs: {},
@@ -301,6 +353,9 @@ export function blankState(): TrackState {
 export function isMaterialId(id: unknown): id is string {
   return typeof id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(id);
 }
+
+/** What a gate check of the plan is kept by: `phase-index`. */
+const isCheckId = (id: string) => /^[1-4]-\d$/.test(id);
 
 /** A page number in a PDF. */
 export function isPage(page: unknown): page is number {
@@ -486,8 +541,53 @@ export function normalizeMyMaterial(value: unknown): MyMaterial | null {
 function normalizePlace(value: unknown): Place | undefined {
   if (!isObject(value)) return undefined;
   const { f, o } = value;
-  if (!PHASES.some((phase) => phase.n === f)) return undefined;
-  return inRange(o, -1e7, 1e7) ? { f: f as PhaseNumber, o } : undefined;
+  // A phase of their own may not have arrived yet.
+  if (!isPhaseId(f)) return undefined;
+  return inRange(o, -1e7, 1e7) ? { f, o } : undefined;
+}
+
+/** A phase they changed or added; undefined when it says nothing. */
+function normalizePhase(value: unknown, n: PhaseId): PhaseMark | undefined {
+  if (!isObject(value) || !isPhaseId(n)) return undefined;
+  const mark: PhaseMark = {};
+  const name = text(value['name'], PHASE_NAME_MAX).trim();
+  if (name) mark.name = name;
+  if (inRange(value['o'], -1e7, 1e7)) mark.o = value['o'];
+  if (isOwnPhase(n)) {
+    return name && mark.o !== undefined ? mark : undefined;
+  }
+  const { x } = value;
+  if (isPhaseId(x) && x !== n) mark.x = x;
+  return Object.keys(mark).length ? mark : undefined;
+}
+
+/** A gate check they wrote; undefined without its words. */
+function normalizeOwnCheck(value: unknown): OwnCheck | undefined {
+  if (!isObject(value)) return undefined;
+  const t = text(value['t'], CHECK_MAX).trim();
+  const { f } = value;
+  if (!t || !isPhaseId(f)) return undefined;
+  const check: OwnCheck = { f, t };
+  if (isIsoDay(value['d'])) check.d = value['d'];
+  if (value['x'] === true) check.x = true;
+  return check;
+}
+
+/** Every phase's date, when they are in order; else undefined. */
+function normalizePhaseDates(value: unknown): PhaseDate[] | undefined {
+  if (!Array.isArray(value) || !value.length || value.length > 2 * PHASES_MAX)
+    return undefined;
+  const dates: PhaseDate[] = [];
+  for (const entry of value) {
+    if (!isObject(entry)) return undefined;
+    const { f, g, p } = entry;
+    if (!isPhaseId(f) || !isIsoDay(g) || !inRange(p, 0, 20_000))
+      return undefined;
+    const last = dates[dates.length - 1];
+    if (last && (g < last.g || p < last.p)) return undefined;
+    dates.push({ f, g, p });
+  }
+  return dates;
 }
 
 /** A skill they added; undefined without a name or its hours. */
@@ -520,6 +620,8 @@ export function normalizeReplan(value: unknown): Replan | null {
   const replan: Replan = { d, h, g: days, p: hours };
   if (inRange(value['v'], 2, 99)) replan.v = value['v'];
   if (value['hand'] === true) replan.hand = true;
+  const x = normalizePhaseDates(value['x']);
+  if (x && x[x.length - 1].g > d) replan.x = x;
   return replan;
 }
 
@@ -564,7 +666,7 @@ export function normalizeState(value: unknown): TrackState {
     /^\d{1,3}$/.test(key) ? dayValue(entry) : undefined,
   );
   state.gc = mapOf(value['gc'], (entry, key) =>
-    /^[1-4]-\d$/.test(key) ? dayValue(entry) : undefined,
+    isCheckId(key) ? dayValue(entry) : undefined,
   );
   state.can = mapOf(value['can'], (entry, key) =>
     /^\d{1,2}-\d{1,2}$/.test(key) && isSkillNumber(Number(key.split('-')[0]))
@@ -581,6 +683,15 @@ export function normalizeState(value: unknown): TrackState {
   );
   state.own = mapOf(value['own'], (entry, key) =>
     isOwnSkill(Number(key)) ? normalizeOwnSkill(entry) : undefined,
+  );
+  state.ph = mapOf(value['ph'], (entry, key) =>
+    normalizePhase(entry, Number(key)),
+  );
+  state.ck = mapOf(value['ck'], (entry, key) =>
+    isMaterialId(key) ? normalizeOwnCheck(entry) : undefined,
+  );
+  state.off = mapOf(value['off'], (entry, key) =>
+    isCheckId(key) && entry === 1 ? entry : undefined,
   );
   state.hab = mapOf(value['hab'], (entry, key) => {
     if (!/^\d{1,3}$/.test(key) || !isObject(entry)) return undefined;

@@ -63,7 +63,7 @@ export const STUDY_SYNC = {
     /** By id: one review card and its schedule (ADR-0038). */
     card: { maxBytes: 8_192 },
     /** `me`: the learner's own dates, once recalculated (ADR-0058). */
-    replan: { maxBytes: 512 },
+    replan: { maxBytes: 2_048 },
     /** By `skill-index`: the day a "you can" was ticked (ADR-0059). */
     'can-do': { maxBytes: 256 },
     /** By skill: parked by the learner, or brought back (ADR-0059). */
@@ -72,6 +72,12 @@ export const STUDY_SYNC = {
     'skill-place': { maxBytes: 128 },
     /** By number: a skill the learner added (ADR-0075). */
     'own-skill': { maxBytes: 512 },
+    /** By phase: one the learner changed or added (ADR-0076). */
+    phase: { maxBytes: 512 },
+    /** By id: a gate check they wrote, and its tick (ADR-0076). */
+    'own-check': { maxBytes: 1_024 },
+    /** By `phase-index`: a check of the plan they took out (ADR-0076). */
+    'check-off': { maxBytes: 128 },
   },
   // What Claude may read and change (ADR-0064): the applications, and
   // nothing about the studies.
@@ -151,6 +157,9 @@ export function studyParts(state: TrackState): StudyPart[] {
   each('parked', state.park, (p) => ({ p }));
   each('skill-place', state.pos, (place) => place);
   each('own-skill', state.own, (own) => own);
+  each('phase', state.ph, (phase) => phase);
+  each('own-check', state.ck, (check) => check);
+  each('check-off', state.off, (off) => ({ off }));
   for (const app of state.apps) {
     parts.push({ kind: 'application', key: app.id, data: app });
   }
@@ -176,7 +185,7 @@ const HABITS_BEFORE: readonly string[] = HABITS.slice(0, 3);
 
 /**
  * The records an earlier version can't hold, whichever it is (ADR-0059,
- * ADR-0063, ADR-0075): it reads the tracker without them, and loses them when it
+ * ADR-0063, ADR-0075, ADR-0076): it reads the tracker without them, and loses them when it
  * saves it. The device keeps them aside, for the day a tab left open in
  * that version does. The texts aren't among them: they have a place of
  * their own on the device, where an earlier version doesn't write.
@@ -189,6 +198,9 @@ export function newerParts(state: TrackState): StudyPart[] {
       case 'job-track':
       case 'skill-place':
       case 'own-skill':
+      case 'phase':
+      case 'own-check':
+      case 'check-off':
         return true;
       // It would read both as sent.
       case 'application':
@@ -359,6 +371,27 @@ export function applyParts(
           next.own,
           key,
           normalizeState({ own: { [key]: data } }).own[key],
+        );
+        break;
+      case 'phase':
+        setOrDelete(
+          next.ph,
+          key,
+          normalizeState({ ph: { [key]: data } }).ph[key],
+        );
+        break;
+      case 'own-check':
+        setOrDelete(
+          next.ck,
+          key,
+          normalizeState({ ck: { [key]: data } }).ck[key],
+        );
+        break;
+      case 'check-off':
+        setOrDelete(
+          next.off,
+          key,
+          normalizeState({ off: { [key]: raw('off') } }).off[key],
         );
         break;
       case 'chapter':

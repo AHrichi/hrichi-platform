@@ -1,53 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { axe, open, overflow, phase, skills } from './support/plan';
 import { device, syncServer } from './support/sync';
 
 // Changing the plan in the app (ADR-0075), on the plan's second week: what
 // jsdom can't see, which is the forms drawn, focused and read out.
-
-async function open(browser: Browser, width: number, scheme: 'light' | 'dark') {
-  const context = await browser.newContext({
-    viewport: { width, height: 844 },
-    colorScheme: scheme,
-    reducedMotion: 'reduce',
-    serviceWorkers: 'block',
-  });
-  const page = await context.newPage();
-  await page.clock.setFixedTime(new Date('2027-01-06T09:00:00'));
-  await page.goto('/plan');
-  return { context, page };
-}
-
-async function axe(page: Page, where: string) {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(
-    results.violations.map(
-      (v) =>
-        `${where}: ${v.id}: ${v.help} @ ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-    ),
-  ).toEqual([]);
-}
-
-/** How far the page, or an open form, runs past its own width. */
-const overflow = (page: Page) =>
-  page.evaluate(() => {
-    const body = document.querySelector('dialog[open] .ah-modal-body');
-    return Math.max(
-      document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-      body ? body.scrollWidth - body.clientWidth : 0,
-    );
-  });
-
-const phase = (page: Page, n: number) =>
-  page.locator('st-fold-card', {
-    has: page.getByRole('button', { name: new RegExp(`^Phase ${n} ·`) }),
-  });
-/** The skills of a phase, by name, in order. */
-const skills = (page: Page, n: number) =>
-  phase(page, n).locator('.skill-head .st-link');
 
 for (const [name, width, scheme] of [
   ['a phone, light', 390, 'light'],

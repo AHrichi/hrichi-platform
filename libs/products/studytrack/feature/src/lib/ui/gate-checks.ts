@@ -5,7 +5,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { gateChecks, type Phase } from '@ah/products/studytrack/domain';
+import { gateChecks, type PlanPhase } from '@ah/products/studytrack/domain';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { Check } from './check';
@@ -28,12 +28,16 @@ import { F } from './format';
         }
         @if (c.retired) {
           <span class="st-tag">from the earlier plan</span>
+        } @else if (c.off) {
+          <span class="st-tag">taken out by you</span>
         } @else if (c.parked) {
           <span class="st-tag">its skill is parked</span>
         }
       </st-check>
     } @empty {
-      <p class="st-empty">Nothing to check: its skills are parked or moved.</p>
+      <p class="st-empty">
+        Nothing to check. In Plan, "Change phase" adds checks of your own.
+      </p>
     }
   `,
   styles: `
@@ -46,7 +50,7 @@ export class GateChecks {
   private readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
   protected readonly f = F;
-  readonly phase = input.required<Phase>();
+  readonly phase = input.required<Pick<PlanPhase, 'n'>>();
   protected readonly checks = computed(() =>
     gateChecks(this.store.state(), this.phase()),
   );

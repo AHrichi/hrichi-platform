@@ -2,11 +2,12 @@ import { formatDay, isoDay, parseDay, plural, START } from './dates';
 import { capacityFor } from './hours';
 import {
   type GateCheck,
-  type Phase,
+  type PhaseId,
   PHASES,
   type Skill,
   STUDY_ORDER,
 } from './plan.data';
+import { homeOf, phasesOf, type PlanPhase } from './phases';
 import type { LogEntry, TrackState } from './state';
 import { type Targets, targetsOf } from './targets';
 import { allSkills, phaseOf, planSkills, skillOf, trackOf } from './tracks';
@@ -235,7 +236,7 @@ export function trackModel(state: TrackState, today: number): TrackModel {
 
   const gatesOf = (f: Fill): (number | null)[] => {
     const days: (number | null)[] = [];
-    PHASES.forEach((phase, i) => {
+    phasesOf(state).forEach((phase, i) => {
       const inPhase = skills.filter((s) => s.phase === phase.n);
       // Every skill of a phase parked: its gate comes with the one before.
       let day = inPhase.length ? -1e9 : i ? days[i - 1] : today;
@@ -248,7 +249,7 @@ export function trackModel(state: TrackState, today: number): TrackModel {
       }
       days.push(day);
     });
-    // The catch-up week, before Gate 4.
+    // The catch-up week, before the last gate.
     const last = days.length - 1;
     const buffer = finishedOn === null ? 7 : 0;
     return days.map((day, i) =>
@@ -393,45 +394,87 @@ export interface PhaseCheck extends GateCheck {
   readonly done: boolean;
   /** Its skill is parked; shown because it was ticked. */
   readonly parked: boolean;
+  /** The learner took it out (ADR-0076); shown because it was ticked. */
+  readonly off: boolean;
+  /** The learner wrote it. */
+  readonly own?: true;
 }
+
+/** Whether a gate still asks for a check, ticked or not. */
+export const isAsked = (check: PhaseCheck): boolean =>
+  !check.retired && !check.parked && !check.off;
 
 /**
  * The checks of a phase's gate: those of the skills in it, wherever the plan
- * first had them, and the phase's own. One that isn't asked for, because the
- * plan dropped it or its skill is parked, comes last, and only when the
- * learner had ticked it.
+ * first had them, the phase's own, then those the learner wrote. One that
+ * isn't asked for, because the plan or the learner dropped it or its skill
+ * is parked, comes last, and only when it was ticked.
  */
 export function gateChecks(
   state: TrackState,
-  phase: Pick<Phase, 'n'>,
+  phase: Pick<PlanPhase, 'n'>,
 ): PhaseCheck[] {
-  const asked = (check: PhaseCheck) => !check.retired && !check.parked;
-  return PHASES.flatMap((written) =>
+  return checksOf(state, phase)
+    .filter((check) => isAsked(check) || check.done)
+    .sort((a, b) => Number(!isAsked(a)) - Number(!isAsked(b)));
+}
+
+/** The checks of a gate the learner can take out, or put back. */
+export function checksToEdit(
+  state: TrackState,
+  phase: Pick<PlanPhase, 'n'>,
+): PhaseCheck[] {
+  return checksOf(state, phase).filter(
+    (check) => !check.retired && !check.parked && !(check.own && check.off),
+  );
+}
+
+/** Every check at a phase's gate, asked for or not. */
+function checksOf(
+  state: TrackState,
+  phase: Pick<PlanPhase, 'n'>,
+): PhaseCheck[] {
+  const built = PHASES.flatMap((written) =>
     written.checks.map((check, i) => {
       const id = `${written.n}-${i}`;
       const { skill } = check;
       return {
-        at: skill === undefined ? written.n : phaseOf(state, skill).n,
+        at: (skill === undefined
+          ? homeOf(state, written.n)
+          : phaseOf(state, skill)
+        ).n,
         check: {
           ...check,
           id,
           done: !!state.gc[id],
           parked: skill !== undefined && trackOf(state, skill) === 'parked',
+          off: state.off[id] === 1,
         },
       };
     }),
-  )
-    .filter(({ at, check }) => at === phase.n && (asked(check) || check.done))
-    .map(({ check }) => check)
-    .sort((a, b) => Number(!asked(a)) - Number(!asked(b)));
+  );
+  const own = Object.entries(state.ck).map(([id, check]) => ({
+    at: homeOf(state, check.f).n,
+    check: {
+      text: check.t,
+      id,
+      done: !!check.d,
+      parked: false,
+      off: !!check.x,
+      own: true as const,
+    },
+  }));
+  return [...built, ...own]
+    .filter(({ at }) => at === phase.n)
+    .map(({ check }): PhaseCheck => check);
 }
 
 /** A gate's checks still asked for, and how many are ticked. */
 export function gateCount(
   state: TrackState,
-  phase: Pick<Phase, 'n'>,
+  phase: Pick<PlanPhase, 'n'>,
 ): { done: number; total: number } {
-  const asked = gateChecks(state, phase).filter((c) => !c.retired && !c.parked);
+  const asked = gateChecks(state, phase).filter(isAsked);
   return { done: asked.filter((c) => c.done).length, total: asked.length };
 }
 
@@ -439,7 +482,7 @@ export function gateCount(
 export function phaseHours(
   state: TrackState,
   model: TrackModel,
-  phase: number,
+  phase: PhaseId,
 ): { done: number; total: number } {
   let done = 0;
   let total = 0;

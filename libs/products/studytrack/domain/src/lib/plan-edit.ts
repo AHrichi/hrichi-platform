@@ -1,14 +1,17 @@
 import { isoDay, PLAN_START } from './dates';
+import { phasesOf } from './phases';
 import {
   isOwnSkill,
   OWN_FIRST,
   OWN_LAST,
-  type PhaseNumber,
+  isOwnPhase,
+  type PhaseId,
+  PHASES,
   PLAN_VERSION,
   type Skill,
   skill,
 } from './plan.data';
-import { withDates } from './replan';
+import { replanOn, withDates } from './replan';
 import {
   OWN_NAME_MAX,
   type Place,
@@ -16,16 +19,16 @@ import {
   SKILL_HOURS_MAX,
   type TrackState,
 } from './state';
-import { planDue } from './targets';
+import { gatesDue, keptDates } from './targets';
 import { allSkills, parkedSkills, placeOf, planSkills } from './tracks';
 
-/** Ranks closer than this leave no room for a skill between them. */
-const CLOSEST = 1e-6;
+/** Ranks closer than this leave no room for another between them. */
+export const CLOSEST = 1e-6;
 
 /** A skill goes first in its phase; otherwise after the one named. */
 export const FIRST = 0;
 
-const numbers = (state: TrackState, phase: PhaseNumber) =>
+const numbers = (state: TrackState, phase: PhaseId) =>
   planSkills(state, phase).map((s) => s.n);
 
 const without = <T>(map: Record<string, T>, key: number) => {
@@ -50,7 +53,7 @@ export function turnOf(
 /** The last skill of a phase, leaving out `n`; FIRST when there is none. */
 export function lastIn(
   state: TrackState,
-  phase: PhaseNumber,
+  phase: PhaseId,
   n: number | null,
 ): number {
   return (
@@ -68,14 +71,14 @@ export function lastIn(
 function placed(
   state: TrackState,
   n: number,
-  phase: PhaseNumber,
+  phase: PhaseId,
   after: number,
 ): Record<string, Place> {
   const others = numbers(state, phase).filter((other) => other !== n);
   const at = others.indexOf(after) + 1;
   const wanted = [...others.slice(0, at), n, ...others.slice(at)];
   const sits = (pos: TrackState['pos']) =>
-    placeOf({ pos }, n).f === phase &&
+    placeOf({ pos, ph: state.ph }, n).f === phase &&
     numbers(
       { ...state, pos, park: { ...state.park, [n]: 0 } },
       phase,
@@ -105,7 +108,7 @@ function placed(
 
 /** What the learner decides about a skill of the plan. */
 export interface SkillEdit {
-  readonly phase: PhaseNumber;
+  readonly phase: PhaseId;
   /** The skill it's studied after, or FIRST. */
   readonly after: number;
   readonly hours: number;
@@ -226,12 +229,13 @@ export type GateMove =
   | { readonly days: null; readonly problem: GateProblem };
 
 /**
- * The gates with one of them on another day; with `later`, those after it
- * move by as many days. They stay in order, and none is set in the past.
+ * The gates with the `phase`th of them on another day; with `later`, those
+ * after it move by as many days. They stay in order, and none is set in the
+ * past.
  */
 export function moveGate(
   gates: readonly number[],
-  phase: PhaseNumber,
+  phase: number,
   day: number,
   later: boolean,
   today: number,
@@ -257,7 +261,7 @@ export function withGates(
   state: TrackState,
   days: readonly number[],
 ): TrackState {
-  const g = days.map(isoDay);
+  const gates = gatesDue(state).map((gate, i) => ({ ...gate, day: days[i] }));
   const { re } = state;
   const base: Replan =
     re?.v === PLAN_VERSION
@@ -265,16 +269,23 @@ export function withGates(
       : {
           d: isoDay(PLAN_START),
           h: 0,
-          g,
-          p: planDue(state),
+          ...keptDates(gates),
           v: PLAN_VERSION,
           hand: true,
         };
-  return { ...state, re: { ...base, g } };
+  return { ...state, re: replanOn(base, base.h, gates) };
 }
 
-/** What the learner made of the plan: skills, by number. */
+/** What the learner made of the plan: phases by name, skills by number. */
 export interface PlanChanges {
+  readonly phases: {
+    readonly added: readonly string[];
+    /** Another name, or another turn. */
+    readonly changed: readonly string[];
+    readonly removed: readonly string[];
+  };
+  /** Gate checks they wrote or took out. */
+  readonly checks: number;
   readonly added: readonly number[];
   /** In another phase, or at another turn in the same one. */
   readonly moved: readonly number[];
@@ -303,22 +314,45 @@ export function planChanges(state: TrackState): PlanChanges {
   const parked = pick(parkedSkills(state), (s) => s.track === 'plan' && !s.own);
   const estimates = pick(live, (s) => state.est[s.n] !== undefined);
   const dates = state.re?.v === PLAN_VERSION;
-  const lists = [added, back, moved, parked, estimates];
+  const phases = {
+    added: phasesOf(state)
+      .filter((p) => p.own)
+      .map((p) => p.name),
+    changed: phasesOf(state)
+      .filter((p) => !p.own && state.ph[p.n])
+      .map((p) => p.name),
+    removed: PHASES.filter(
+      (p) => state.ph[p.n] && !phasesOf(state).some(({ n }) => n === p.n),
+    ).map((p) => p.name),
+  };
+  const checks =
+    Object.values(state.ck).filter((check) => !check.x).length +
+    Object.keys(state.off).length;
+  const lists = [
+    ...Object.values(phases),
+    added,
+    back,
+    moved,
+    parked,
+    estimates,
+  ];
   return {
+    phases,
+    checks,
     added,
     back,
     moved,
     parked,
     estimates,
     dates,
-    count: lists.reduce((sum, l) => sum + l.length, 0) + Number(dates),
+    count: lists.reduce((sum, l) => sum + l.length, 0) + checks + Number(dates),
   };
 }
 
 /**
- * The tracker on the plan as it was built: its skills, order, estimates and
- * dates. Everything studied stays, and the learner's own skills are parked
- * with it.
+ * The tracker on the plan as it was built: its phases, skills, order,
+ * estimates, checks and dates. Everything studied or ticked stays, and the
+ * learner's own skills are parked with it.
  */
 export function withBuiltPlan(state: TrackState): TrackState {
   const park: TrackState['park'] = {};
@@ -326,5 +360,11 @@ export function withBuiltPlan(state: TrackState): TrackState {
   for (const s of allSkills(state)) {
     if (s.track === 'weekly' && state.park[s.n] === 1) park[s.n] = 1;
   }
-  return { ...state, est: {}, pos: {}, park, re: null };
+  const ck: TrackState['ck'] = {};
+  const last = PHASES[PHASES.length - 1].n;
+  for (const [id, check] of Object.entries(state.ck)) {
+    const f = isOwnPhase(check.f) ? last : check.f;
+    if (check.d) ck[id] = { ...check, f, x: true };
+  }
+  return { ...state, est: {}, pos: {}, park, ph: {}, ck, off: {}, re: null };
 }

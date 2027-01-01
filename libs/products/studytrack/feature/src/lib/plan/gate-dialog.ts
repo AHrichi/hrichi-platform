@@ -15,8 +15,8 @@ import {
   lateness,
   moveGate,
   parseDay,
-  type PhaseNumber,
-  PHASES,
+  type PhaseId,
+  phasesOf,
 } from '@ah/products/studytrack/domain';
 import { AhButton, AhModal } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
@@ -35,7 +35,7 @@ import { StudyStore } from '../state/study-store';
     <ah-modal
       [open]="phase() !== null"
       (closed)="phase.set(null)"
-      [title]="'Move Gate ' + gate().n"
+      [title]="'Move Gate ' + gate().at"
       [eyebrow]="gate().name"
       closeLabel="Close, keep the date"
     >
@@ -50,7 +50,7 @@ import { StudyStore } from '../state/study-store';
           (input)="day.set(text($event))"
         />
       </label>
-      @if (gate().n < phases.length) {
+      @if (gate().at < phases().length) {
         <label class="st-check">
           <input
             type="checkbox"
@@ -66,7 +66,7 @@ import { StudyStore } from '../state/study-store';
         } @else {
           <ul aria-label="The gates' dates">
             @for (g of gates(); track g.n) {
-              <li [class]="'st-p' + g.n">
+              <li [class]="'st-p' + g.tone">
                 <span class="st-dot" aria-hidden="true"></span>
                 <span>{{ g.text }}</span>
               </li>
@@ -128,21 +128,22 @@ import { StudyStore } from '../state/study-store';
 export class GateDialog {
   private readonly store = inject(StudyStore);
   private readonly actions = inject(StudyActions);
-  protected readonly phases = PHASES;
+  protected readonly phases = computed(() => phasesOf(this.store.state()));
   /** The phase whose gate moves; null while it's closed. */
-  readonly phase = model<PhaseNumber | null>(null);
+  readonly phase = model<PhaseId | null>(null);
 
-  protected readonly gate = computed(() => PHASES[(this.phase() ?? 1) - 1]);
+  protected readonly gate = computed(
+    () => this.phases().find((p) => p.n === this.phase()) ?? this.phases()[0],
+  );
   private readonly now = computed(() => this.store.model().targets.gates);
   protected readonly tomorrow = computed(() => isoDay(this.store.today() + 1));
 
   /** Each opening starts from the date in force. */
-  protected readonly day = linkedSignal<PhaseNumber | null, string>({
+  protected readonly day = linkedSignal<PhaseId | null, string>({
     source: this.phase,
-    computation: (phase) =>
-      untracked(() => isoDay(this.now()[(phase ?? 1) - 1])),
+    computation: () => untracked(() => isoDay(this.now()[this.gate().at - 1])),
   });
-  protected readonly later = linkedSignal<PhaseNumber | null, boolean>({
+  protected readonly later = linkedSignal<PhaseId | null, boolean>({
     source: this.phase,
     computation: () => false,
   });
@@ -151,7 +152,7 @@ export class GateDialog {
     isIsoDay(this.day())
       ? moveGate(
           this.now(),
-          this.gate().n,
+          this.gate().at,
           parseDay(this.day()),
           this.later(),
           this.store.today(),
@@ -162,16 +163,16 @@ export class GateDialog {
   protected readonly error = computed(() => {
     const move = this.move();
     if (!move) return 'Choose a day.';
-    const { n } = this.gate();
+    const { at } = this.gate();
     const near = (gate: number) =>
       `Gate ${gate} is on ${formatDay(this.now()[gate - 1])}`;
     switch (move.problem) {
       case 'past':
         return 'Choose a day after today.';
       case 'before-last':
-        return `${near(n - 1)}. Choose that day or a later one.`;
+        return `${near(at - 1)}. Choose that day or a later one.`;
       case 'after-next':
-        return `${near(n + 1)}. Choose that day or an earlier one, or move the later gates too.`;
+        return `${near(at + 1)}. Choose that day or an earlier one, or move the later gates too.`;
       default:
         return '';
     }
@@ -181,24 +182,26 @@ export class GateDialog {
   protected readonly gates = computed(() => {
     const days = this.move()?.days ?? this.now();
     const { gates } = this.store.model();
-    return PHASES.filter(
-      (p) => p.n === this.gate().n || days[p.n - 1] !== this.now()[p.n - 1],
-    ).map((p) => {
-      const day = days[p.n - 1];
-      const projected = gates[p.n - 1];
-      return {
-        n: p.n,
-        text: `Gate ${p.n}: ${formatWeekday(day)}. Projected: ${lateness(projected === null ? null : projected - day)}.`,
-      };
-    });
+    return this.phases()
+      .filter(
+        (p) => p.n === this.gate().n || days[p.at - 1] !== this.now()[p.at - 1],
+      )
+      .map((p) => {
+        const day = days[p.at - 1];
+        const projected = gates[p.at - 1];
+        return {
+          n: p.n,
+          tone: p.tone,
+          text: `Gate ${p.at}: ${formatWeekday(day)}. Projected: ${lateness(projected === null ? null : projected - day)}.`,
+        };
+      });
   });
 
   protected save(): void {
     const days = this.move()?.days;
-    const phase = this.phase();
-    if (!days || phase === null) return;
+    if (!days || this.phase() === null) return;
     const changed = days.some((day, i) => day !== this.now()[i]);
-    if (changed) this.actions.setGates(phase, days);
+    if (changed) this.actions.setGates(this.gate().at, days);
     this.phase.set(null);
   }
 
